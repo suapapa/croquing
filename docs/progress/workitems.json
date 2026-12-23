@@ -563,7 +563,15 @@
           "title": "[BE] 이모지 피드백 API",
           "description": "ReactionStore, 고정 5종 팔레트 검증, POST /api/drawings/:id/reactions 토글, 그림별 카운트 및 my_reactions 집계",
           "deps": ["208"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "internal/drawing/reactions.go",
+            "internal/drawing/reactions_test.go",
+            "internal/http/drawing_handlers.go",
+            "internal/http/drawing_handlers_test.go"
+          ],
+          "notes": "Atomic SQLite ToggleReaction for the 5 fixed emojis (heart, clap, fire, heart_eyes, sparkles) with POST /api/drawings/:drawingId/reactions and hydrated counts."
         },
         {
           "id": "210",

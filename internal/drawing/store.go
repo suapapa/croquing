@@ -34,6 +34,7 @@ type Store interface {
 	ListByLobby(ctx context.Context, lobbyID string, viewerUserID string) ([]Drawing, error)
 	ListByUser(ctx context.Context, userID string, page, perPage int) (UserDrawingsPage, error)
 	Delete(ctx context.Context, id string) (Drawing, error)
+	ToggleReaction(ctx context.Context, drawingID, userID, emoji string) (ToggleReactionResult, error)
 }
 
 // SQLiteStore implements Store backed by SQLite.

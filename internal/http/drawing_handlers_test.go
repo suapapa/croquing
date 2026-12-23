@@ -207,6 +207,29 @@ func TestDrawingUploadGalleryServeAndDelete(t *testing.T) {
 		t.Fatalf("my drawings total = %d, want 1", myPage.Total)
 	}
 
+	// Toggle emoji reaction (requireAuth: guest gets 401, member toggles on/off).
+	guestReact := httptest.NewRequest(http.MethodPost, "/api/drawings/"+upResp.Drawing.ID+"/reactions", bytes.NewBufferString(`{"emoji":"heart"}`))
+	guestReact.Header.Set("Content-Type", "application/json")
+	guestReactRec := httptest.NewRecorder()
+	r.ServeHTTP(guestReactRec, guestReact)
+	if guestReactRec.Code != http.StatusUnauthorized {
+		t.Fatalf("guest reaction = %d, want 401", guestReactRec.Code)
+	}
+
+	reactReq := httptest.NewRequest(http.MethodPost, "/api/drawings/"+upResp.Drawing.ID+"/reactions", bytes.NewBufferString(`{"emoji":"heart"}`))
+	reactReq.Header.Set("Content-Type", "application/json")
+	reactReq.AddCookie(hostCookie)
+	reactRec := httptest.NewRecorder()
+	r.ServeHTTP(reactRec, reactReq)
+	if reactRec.Code != http.StatusOK {
+		t.Fatalf("host reaction = %d, want 200; body=%s", reactRec.Code, reactRec.Body.String())
+	}
+	var reactResp drawing.ToggleReactionResult
+	_ = json.Unmarshal(reactRec.Body.Bytes(), &reactResp)
+	if !reactResp.Added || reactResp.Counts["heart"] != 1 {
+		t.Fatalf("unexpected reaction toggle response: %+v", reactResp)
+	}
+
 	// Another member (host, not site admin) cannot delete artist's drawing.
 	forbiddenDel := httptest.NewRequest(http.MethodDelete, "/api/drawings/"+upResp.Drawing.ID, nil)
 	forbiddenDel.AddCookie(hostCookie)

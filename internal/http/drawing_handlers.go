@@ -62,7 +62,12 @@ func registerDrawingRoutes(api *gin.RouterGroup, lobbyStore lobby.Store, archive
 	api.GET("/drawings/:drawingId/image", h.serveImage(false))
 	api.GET("/drawings/:drawingId/thumb", h.serveImage(true))
 	api.DELETE("/drawings/:drawingId", requireAuth(), h.deleteDrawing)
+	api.POST("/drawings/:drawingId/reactions", requireAuth(), h.toggleReaction)
 	api.GET("/me/drawings", requireAuth(), h.listMyDrawings)
+}
+
+type toggleReactionRequest struct {
+	Emoji string `json:"emoji" binding:"required"`
 }
 
 func (h *drawingHandler) uploadDrawing(c *gin.Context) {
@@ -406,6 +411,32 @@ func (h *drawingHandler) listMyDrawings(c *gin.Context) {
 	result, err := h.drawingStore.ListByUser(c.Request.Context(), me.ID, page, perPage)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load user drawings"})
+		return
+	}
+
+	c.JSON(http.StatusOK, result)
+}
+
+func (h *drawingHandler) toggleReaction(c *gin.Context) {
+	me, _ := currentUser(c)
+	drawingID := c.Param("drawingId")
+
+	var req toggleReactionRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "emoji is required"})
+		return
+	}
+
+	result, err := h.drawingStore.ToggleReaction(c.Request.Context(), drawingID, me.ID, req.Emoji)
+	if err != nil {
+		switch {
+		case errors.Is(err, drawing.ErrNotFound):
+			c.JSON(http.StatusNotFound, gin.H{"error": "drawing not found"})
+		case errors.Is(err, drawing.ErrInvalidInput):
+			c.JSON(http.StatusBadRequest, gin.H{"error": "unsupported emoji reaction"})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update reaction"})
+		}
 		return
 	}
 
