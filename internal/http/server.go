@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/suapapa/croquing/internal/archive"
 	"github.com/suapapa/croquing/internal/auth"
 	"github.com/suapapa/croquing/internal/config"
 	"github.com/suapapa/croquing/internal/lobby"
@@ -45,6 +46,13 @@ func WithAuth(authSvc *auth.Service, userStore user.Store) ServerOption {
 	return func(d *routerDeps) {
 		d.authService = authSvc
 		d.userStore = userStore
+	}
+}
+
+// WithArchive wires persistent lobby session archiving into the server.
+func WithArchive(archiveStore archive.Store) ServerOption {
+	return func(d *routerDeps) {
+		d.archiveStore = archiveStore
 	}
 }
 

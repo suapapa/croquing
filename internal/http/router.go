@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/suapapa/croquing/internal/archive"
 	"github.com/suapapa/croquing/internal/auth"
 	"github.com/suapapa/croquing/internal/lobby"
 	"github.com/suapapa/croquing/internal/pixabay"
@@ -29,6 +30,7 @@ type routerDeps struct {
 	appLogoLink   string
 	authService   *auth.Service
 	userStore     user.Store
+	archiveStore  archive.Store
 }
 
 func newRouter(store lobby.Store, drawDuration time.Duration, pixabayClient *pixabay.Client, wsHandler *ws.Handler, lobbySync *ws.SnapshotSync, corsOrigins []string, appName string, appLogo string, appLogoLink string) *gin.Engine {
@@ -61,7 +63,7 @@ func newRouterWithDeps(deps routerDeps) *gin.Engine {
 	registerConfigRoutes(api, deps.appName, deps.appLogo, deps.appLogoLink, authEnabled, authDevMode)
 	registerAuthRoutes(r, api, deps.authService, deps.userStore)
 	registerUserRoutes(api, deps.userStore)
-	registerLobbyRoutes(api, deps.store, deps.drawDuration, deps.lobbySync, deps.authService != nil)
+	registerLobbyRoutes(api, deps.store, deps.archiveStore, deps.drawDuration, deps.lobbySync, deps.authService != nil)
 	if deps.pixabayClient != nil {
 		registerPixabayRoutes(api, deps.store, deps.pixabayClient)
 	}

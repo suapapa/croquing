@@ -4,17 +4,20 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/suapapa/croquing/internal/archive"
 	"github.com/suapapa/croquing/internal/lobby"
 	"github.com/suapapa/croquing/internal/ws"
 )
 
 type lobbyHandler struct {
 	store                lobby.Store
+	archiveStore         archive.Store
 	drawDuration         time.Duration
 	lobbySync            *ws.SnapshotSync
 	imageFetcher         lobby.ImageFetcher
@@ -71,8 +74,11 @@ func (h *lobbyHandler) createLobby(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to assign lobby host"})
 			return
 		}
+		created.HostUserID = u.ID
 		hostUserID = u.ID
 	}
+
+	h.syncArchive(c.Request.Context(), created.ID)
 
 	c.JSON(http.StatusCreated, createLobbyResponse{
 		ID:         created.ID,
@@ -87,6 +93,20 @@ func (h *lobbyHandler) getLobby(c *gin.Context) {
 	snapshot, err := h.store.Snapshot(c.Request.Context(), id, 0)
 	if err != nil {
 		if errors.Is(err, lobby.ErrNotFound) {
+			if h.archiveStore != nil {
+				if arch, archErr := h.archiveStore.GetLobby(c.Request.Context(), id); archErr == nil {
+					c.JSON(http.StatusOK, lobby.LobbySnapshot{
+						ID:                  arch.LobbyID,
+						HostUserID:          arch.HostUserID,
+						Phase:               arch.Phase,
+						TotalRounds:         arch.TotalRounds,
+						CurrentRound:        arch.TotalRounds,
+						DrawDurationMinutes: arch.DrawDurationMinutes,
+						ServerTime:          time.Now(),
+					})
+					return
+				}
+			}
 			c.JSON(http.StatusNotFound, gin.H{"error": "lobby not found"})
 			return
 		}
@@ -255,7 +275,21 @@ func mapLobbyStoreError(c *gin.Context, err error, conflictMsg, defaultMsg strin
 	}
 }
 
+func (h *lobbyHandler) syncArchive(ctx context.Context, lobbyID string) {
+	if h.archiveStore == nil {
+		return
+	}
+	lob, err := h.store.Get(ctx, lobbyID)
+	if err != nil {
+		return
+	}
+	if err := h.archiveStore.UpsertLobby(ctx, lob); err != nil {
+		slog.Warn("failed to sync lobby archive", "lobby_id", lobbyID, "err", err)
+	}
+}
+
 func respondLobbySnapshot(c *gin.Context, h *lobbyHandler, id string) {
+	h.syncArchive(c.Request.Context(), id)
 	if h.lobbySync != nil {
 		if err := h.lobbySync.Broadcast(c.Request.Context(), id); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to broadcast snapshot"})
@@ -285,8 +319,9 @@ func joinURL(c *gin.Context, lobbyID string) string {
 	return scheme + "://" + c.Request.Host + "/lobby/" + lobbyID
 }
 
-func registerLobbyRoutes(r *gin.RouterGroup, store lobby.Store, drawDuration time.Duration, lobbySync *ws.SnapshotSync, requireAuthForCreate bool) {
+func registerLobbyRoutes(r *gin.RouterGroup, store lobby.Store, archiveStore archive.Store, drawDuration time.Duration, lobbySync *ws.SnapshotSync, requireAuthForCreate bool) {
 	handler := newLobbyHandler(store, drawDuration, lobbySync, requireAuthForCreate)
+	handler.archiveStore = archiveStore
 	r.POST("/lobbies", handler.createLobby)
 	r.GET("/lobbies/:id", handler.getLobby)
 	r.GET("/lobbies/:id/photos/download", handler.downloadPhotos)

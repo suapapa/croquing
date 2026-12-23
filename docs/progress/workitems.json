@@ -516,7 +516,16 @@
           "title": "[BE] 세션·라운드 아카이브 영속화",
           "description": "lobby_archives·lobby_rounds SQLite 저장 및 조회, 서버 재시작 후에도 아카이브 갤러리 유지",
           "deps": ["201", "205"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "internal/archive/store.go",
+            "internal/archive/store_test.go",
+            "internal/http/lobby_handlers.go",
+            "internal/http/server.go",
+            "cmd/server/main.go"
+          ],
+          "notes": "SQLite archive store for lobby metadata and shuffled round references, automatically synced on lobby transitions with archived GET /api/lobbies/:id fallback."
         },
         {
           "id": "207",

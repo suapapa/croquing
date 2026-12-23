@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/suapapa/croquing/internal/archive"
 	"github.com/suapapa/croquing/internal/auth"
 	"github.com/suapapa/croquing/internal/config"
 	"github.com/suapapa/croquing/internal/db"
@@ -80,6 +81,7 @@ func main() {
 	}
 
 	userStore := user.NewSQLiteStore(database)
+	archiveStore := archive.NewSQLiteStore(database)
 	store := lobby.NewMemoryStore()
 	pixabayClient := pixabay.NewClient(cfg.PixabayAPIKey)
 	lobbySync := ws.NewSnapshotSync(store)
@@ -91,6 +93,7 @@ func main() {
 		lobbySync,
 		scheduler,
 		httpserver.WithAuth(authSvc, userStore),
+		httpserver.WithArchive(archiveStore),
 	)
 	if err != nil {
 		slog.Error("server init failed", "err", err)
