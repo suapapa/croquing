@@ -30,9 +30,15 @@ func adminLobbyID(c *gin.Context) string {
 }
 
 func authenticateAdminRequest(c *gin.Context, store lobby.Store, lobbyID string) (*lobby.Lobby, bool) {
+	if lobbyID == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "lobby_id is required"})
+		return nil, false
+	}
+
+	u, hasUser := currentUser(c)
 	token := c.GetHeader(lobby.AdminTokenHeader)
-	if lobbyID == "" || token == "" {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "lobby_id and admin token are required"})
+	if !hasUser && token == "" {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "authentication or admin token is required"})
 		return nil, false
 	}
 
@@ -46,10 +52,24 @@ func authenticateAdminRequest(c *gin.Context, store lobby.Store, lobbyID string)
 		return nil, false
 	}
 
-	if !lobby.ValidateAdminToken(lob, token) {
+	if hasUser {
+		if !u.IsActive() {
+			c.JSON(http.StatusForbidden, gin.H{"error": "account is suspended"})
+			return nil, false
+		}
+		if u.IsAdmin() || (lob.HostUserID != "" && lob.HostUserID == u.ID) {
+			return lob, true
+		}
+	}
+
+	if token != "" {
+		if lobby.ValidateAdminToken(lob, token) {
+			return lob, true
+		}
 		c.JSON(http.StatusForbidden, gin.H{"error": "invalid admin token"})
 		return nil, false
 	}
 
-	return lob, true
+	c.JSON(http.StatusForbidden, gin.H{"error": "lobby host or admin role required"})
+	return nil, false
 }

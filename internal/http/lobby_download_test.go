@@ -125,7 +125,7 @@ func TestDownloadPhotosHandlerNotFound(t *testing.T) {
 	t.Parallel()
 
 	store := lobby.NewMemoryStore()
-	handler := newLobbyHandler(store, 5*time.Minute, nil)
+	handler := newLobbyHandler(store, 5*time.Minute, nil, false)
 
 	rec := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(rec)
@@ -151,7 +151,7 @@ func TestDownloadPhotosHandlerUsesMockFetcher(t *testing.T) {
 		t.Fatalf("FinishSession() error = %v", err)
 	}
 
-	handler := newLobbyHandler(store, 5*time.Minute, nil)
+	handler := newLobbyHandler(store, 5*time.Minute, nil, false)
 	handler.imageFetcher = func(_ context.Context, _ string) ([]byte, error) {
 		return []byte("jpeg-bytes"), nil
 	}

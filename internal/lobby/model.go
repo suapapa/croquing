@@ -18,6 +18,7 @@ type Photo struct {
 type Lobby struct {
 	ID             string
 	AdminToken     string
+	HostUserID     string
 	Phase          LobbyPhase
 	SelectedPhotos []Photo
 	PhotoOrder     []int
@@ -29,16 +30,17 @@ type Lobby struct {
 
 // LobbySnapshot is the public view sent to clients.
 type LobbySnapshot struct {
-	ID               string     `json:"id"`
-	Phase            LobbyPhase `json:"phase"`
-	ParticipantCount int        `json:"participant_count"`
-	SelectedCount    int        `json:"selected_count"`
-	CurrentRound     int        `json:"current_round"`
+	ID                  string     `json:"id"`
+	HostUserID          string     `json:"host_user_id,omitempty"`
+	Phase               LobbyPhase `json:"phase"`
+	ParticipantCount    int        `json:"participant_count"`
+	SelectedCount       int        `json:"selected_count"`
+	CurrentRound        int        `json:"current_round"`
 	TotalRounds         int        `json:"total_rounds"`
 	DrawDurationMinutes int        `json:"draw_duration_minutes"`
 	DrawEndsAt          *time.Time `json:"draw_ends_at,omitempty"`
-	CurrentPhoto     *Photo     `json:"current_photo,omitempty"`
-	ServerTime       time.Time  `json:"server_time"`
+	CurrentPhoto        *Photo     `json:"current_photo,omitempty"`
+	ServerTime          time.Time  `json:"server_time"`
 }
 
 // CurrentPhoto returns the photo shown during DRAWING, if any.
@@ -63,6 +65,7 @@ func (l *Lobby) CurrentPhoto() *Photo {
 func (l *Lobby) Snapshot(participantCount int, now time.Time) LobbySnapshot {
 	snap := LobbySnapshot{
 		ID:                  l.ID,
+		HostUserID:          l.HostUserID,
 		Phase:               l.Phase,
 		ParticipantCount:    participantCount,
 		SelectedCount:       len(l.SelectedPhotos),

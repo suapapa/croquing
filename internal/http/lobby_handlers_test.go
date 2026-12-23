@@ -135,6 +135,10 @@ func (errorStore) Create(_ context.Context, _ time.Duration) (*lobby.Lobby, erro
 	return nil, errors.New("boom")
 }
 
+func (errorStore) SetHostUserID(_ context.Context, _, _ string) error {
+	return errors.New("boom")
+}
+
 func (errorStore) Get(_ context.Context, _ string) (*lobby.Lobby, error) {
 	return nil, errors.New("boom")
 }

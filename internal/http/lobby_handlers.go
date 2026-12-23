@@ -14,16 +14,18 @@ import (
 )
 
 type lobbyHandler struct {
-	store         lobby.Store
-	drawDuration  time.Duration
-	lobbySync     *ws.SnapshotSync
-	imageFetcher  lobby.ImageFetcher
-	imageFetchTTL time.Duration
+	store                lobby.Store
+	drawDuration         time.Duration
+	lobbySync            *ws.SnapshotSync
+	imageFetcher         lobby.ImageFetcher
+	imageFetchTTL        time.Duration
+	requireAuthForCreate bool
 }
 
 type createLobbyResponse struct {
 	ID         string `json:"id"`
 	AdminToken string `json:"admin_token"`
+	HostUserID string `json:"host_user_id,omitempty"`
 	JoinURL    string `json:"join_url"`
 }
 
@@ -35,24 +37,47 @@ type setDrawDurationRequest struct {
 	Minutes int `json:"minutes" binding:"required"`
 }
 
-func newLobbyHandler(store lobby.Store, drawDuration time.Duration, lobbySync *ws.SnapshotSync) *lobbyHandler {
+func newLobbyHandler(store lobby.Store, drawDuration time.Duration, lobbySync *ws.SnapshotSync, requireAuthForCreate bool) *lobbyHandler {
 	return &lobbyHandler{
-		store:        store,
-		drawDuration: drawDuration,
-		lobbySync:    lobbySync,
+		store:                store,
+		drawDuration:         drawDuration,
+		lobbySync:            lobbySync,
+		requireAuthForCreate: requireAuthForCreate,
 	}
 }
 
 func (h *lobbyHandler) createLobby(c *gin.Context) {
+	u, hasUser := currentUser(c)
+	if h.requireAuthForCreate {
+		if !hasUser {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "authentication required"})
+			return
+		}
+		if !u.IsActive() {
+			c.JSON(http.StatusForbidden, gin.H{"error": "account is suspended"})
+			return
+		}
+	}
+
 	created, err := h.store.Create(c.Request.Context(), h.drawDuration)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create lobby"})
 		return
 	}
 
+	var hostUserID string
+	if hasUser {
+		if err := h.store.SetHostUserID(c.Request.Context(), created.ID, u.ID); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to assign lobby host"})
+			return
+		}
+		hostUserID = u.ID
+	}
+
 	c.JSON(http.StatusCreated, createLobbyResponse{
 		ID:         created.ID,
 		AdminToken: created.AdminToken,
+		HostUserID: hostUserID,
 		JoinURL:    joinURL(c, created.ID),
 	})
 }
@@ -260,8 +285,8 @@ func joinURL(c *gin.Context, lobbyID string) string {
 	return scheme + "://" + c.Request.Host + "/lobby/" + lobbyID
 }
 
-func registerLobbyRoutes(r *gin.RouterGroup, store lobby.Store, drawDuration time.Duration, lobbySync *ws.SnapshotSync) {
-	handler := newLobbyHandler(store, drawDuration, lobbySync)
+func registerLobbyRoutes(r *gin.RouterGroup, store lobby.Store, drawDuration time.Duration, lobbySync *ws.SnapshotSync, requireAuthForCreate bool) {
+	handler := newLobbyHandler(store, drawDuration, lobbySync, requireAuthForCreate)
 	r.POST("/lobbies", handler.createLobby)
 	r.GET("/lobbies/:id", handler.getLobby)
 	r.GET("/lobbies/:id/photos/download", handler.downloadPhotos)

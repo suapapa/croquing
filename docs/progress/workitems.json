@@ -500,7 +500,16 @@
           "title": "[BE] 하이브리드 로비 권한 통합",
           "description": "로비 생성 로그인 필수 + HostUserID 저장, 호스트/사이트 관리자 기반 로비 관리 인증, LobbySnapshot 확장",
           "deps": ["204"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "internal/lobby/model.go",
+            "internal/lobby/store.go",
+            "internal/http/admin_middleware.go",
+            "internal/http/lobby_handlers.go",
+            "internal/http/lobby_auth_test.go"
+          ],
+          "notes": "Lobby HostUserID tracking, login-gated lobby creation when auth is wired, session-based host/site-admin authorization with X-Admin-Token fallback, and guest viewing preserved."
         },
         {
           "id": "206",

@@ -11,6 +11,7 @@ import (
 // Store persists and retrieves lobbies.
 type Store interface {
 	Create(ctx context.Context, drawDuration time.Duration) (*Lobby, error)
+	SetHostUserID(ctx context.Context, id, hostUserID string) error
 	Get(ctx context.Context, id string) (*Lobby, error)
 	Snapshot(ctx context.Context, id string, participantCount int) (LobbySnapshot, error)
 	SetSelectedPhotos(ctx context.Context, id string, photos []Photo) error
@@ -58,6 +59,14 @@ func (s *MemoryStore) Create(ctx context.Context, drawDuration time.Duration) (*
 	s.mu.Unlock()
 
 	return cloneLobby(lobby), nil
+}
+
+// SetHostUserID associates an authenticated host user with the lobby.
+func (s *MemoryStore) SetHostUserID(ctx context.Context, id, hostUserID string) error {
+	return s.withLobby(ctx, id, func(lobby *Lobby) error {
+		lobby.HostUserID = hostUserID
+		return nil
+	})
 }
 
 // Get returns a lobby by ID.

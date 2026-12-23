@@ -437,6 +437,17 @@ func (s *fakeStore) ExpireDrawingTimers(ctx context.Context, now time.Time) ([]s
 	return expired, nil
 }
 
+func (s *fakeStore) SetHostUserID(_ context.Context, id, hostUserID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	lob, ok := s.lobbies[id]
+	if !ok {
+		return lobby.ErrNotFound
+	}
+	lob.HostUserID = hostUserID
+	return nil
+}
+
 func (s *fakeStore) setPhase(id string, phase lobby.LobbyPhase) {
 	s.mu.Lock()
 	s.lobbies[id].Phase = phase
