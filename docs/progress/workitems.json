@@ -421,6 +421,176 @@
           "notes": "make web builds SPA + Go binary. Backend serves frontend/dist with SPA fallback. README documents dev split and reverse proxy."
         }
       ]
+    },
+    {
+      "id": "v2-backend",
+      "label": "Phase C — v2 백엔드 (인증·회원·그림공유·이모지)",
+      "range": "201-212",
+      "prerequisite": "v1 완료 (001-017, 101-112)",
+      "items": [
+        {
+          "id": "201",
+          "title": "[BE] SQLite DB 연결·마이그레이션",
+          "description": "modernc.org/sqlite 도입, DATA_DIR 설정, WAL/FK 설정, v2 전체 스키마 마이그레이션 (internal/db)",
+          "deps": ["017"],
+          "status": "pending"
+        },
+        {
+          "id": "202",
+          "title": "[BE] Keycloak OIDC & 세션 관리",
+          "description": "go-oidc + OAuth2 Authorization Code + PKCE, auth_sessions DB 저장, HttpOnly 쿠키, RP-initiated logout, AUTH_DEV_MODE",
+          "deps": ["201"],
+          "status": "pending"
+        },
+        {
+          "id": "203",
+          "title": "[BE] 인증 라우트 & 미들웨어",
+          "description": "/auth/login, /auth/callback, /auth/logout, GET /api/me, OptionalAuth/RequireAuth/RequireAdmin 미들웨어",
+          "deps": ["202"],
+          "status": "pending"
+        },
+        {
+          "id": "204",
+          "title": "[BE] 회원 도메인·프로필·회원관리 API",
+          "description": "UserStore(interface + SQLite), 최초 로그인 자동 프로비저닝, PATCH /api/me, GET/PATCH /api/admin/users",
+          "deps": ["201", "203"],
+          "status": "pending"
+        },
+        {
+          "id": "205",
+          "title": "[BE] 하이브리드 로비 권한 통합",
+          "description": "로비 생성 로그인 필수 + HostUserID 저장, 호스트/사이트 관리자 기반 로비 관리 인증, LobbySnapshot 확장",
+          "deps": ["204"],
+          "status": "pending"
+        },
+        {
+          "id": "206",
+          "title": "[BE] 세션·라운드 아카이브 영속화",
+          "description": "lobby_archives·lobby_rounds SQLite 저장 및 조회, 서버 재시작 후에도 아카이브 갤러리 유지",
+          "deps": ["201", "205"],
+          "status": "pending"
+        },
+        {
+          "id": "207",
+          "title": "[BE] 파일 스토리지 & 이미지 파이프라인",
+          "description": "BlobStore + LocalDiskStore, MIME/magic-byte 검증, 10MB 제한, EXIF 회전 보정 및 썸네일 생성",
+          "deps": ["201"],
+          "status": "pending"
+        },
+        {
+          "id": "208",
+          "title": "[BE] 라운드 그림 업로드·조회·삭제 API",
+          "description": "DrawingStore, 라운드 업로드(교체 지원)·목록·갤러리·이미지/썸네일 서빙·삭제·내 그림 히스토리(GET /api/me/drawings)",
+          "deps": ["205", "206", "207"],
+          "status": "pending"
+        },
+        {
+          "id": "209",
+          "title": "[BE] 이모지 피드백 API",
+          "description": "ReactionStore, 고정 5종 팔레트 검증, POST /api/drawings/:id/reactions 토글, 그림별 카운트 및 my_reactions 집계",
+          "deps": ["208"],
+          "status": "pending"
+        },
+        {
+          "id": "210",
+          "title": "[BE] 그림·이모지 실시간 WS 이벤트",
+          "description": "drawing_added, drawing_deleted, reaction_updated WS 이벤트 정의 및 로비 허브 브로드캐스트",
+          "deps": ["208", "209"],
+          "status": "pending"
+        },
+        {
+          "id": "211",
+          "title": "[BE] 배포·인프라 설정 업데이트",
+          "description": "Nginx /auth/ 프록시 및 client_max_body_size, k8s PVC (/data) 및 OIDC Secret 템플릿, docker-compose.yml 로컬 환경",
+          "deps": ["203", "207"],
+          "status": "pending"
+        },
+        {
+          "id": "212",
+          "title": "[BE] v2 백엔드 통합 테스트",
+          "description": "Mock OIDC + SQLite + LocalDiskStore E2E 테스트 (로그인→로비→라운드→업로드/WS→이모지→아카이브/회원관리)",
+          "deps": ["209", "210"],
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "v2-frontend",
+      "label": "Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI)",
+      "range": "301-310",
+      "prerequisite": "v2 백엔드 완료 (201-212)",
+      "items": [
+        {
+          "id": "301",
+          "title": "[FE] 인증 컨텍스트 & 헤더 로그인 UI",
+          "description": "AuthContext(GET /api/me), credentials: include, 로그인/로그아웃·프로필 메뉴, suspended 안내",
+          "deps": ["203"],
+          "status": "pending"
+        },
+        {
+          "id": "302",
+          "title": "[FE] 하이브리드 권한 UI 전환",
+          "description": "비로그인 로비 생성 시 로그인 유도, host_user_id/role 기반 로비 호스트 제어권 판별",
+          "deps": ["301", "205"],
+          "status": "pending"
+        },
+        {
+          "id": "303",
+          "title": "[FE] 프로필 & 내 그림 히스토리 페이지",
+          "description": "/profile(닉네임·아바타 수정), /me/drawings(내 라운드 그림 타임라인·세션 링크)",
+          "deps": ["301", "204", "208"],
+          "status": "pending"
+        },
+        {
+          "id": "304",
+          "title": "[FE] 관리자 회원관리 페이지",
+          "description": "/admin/users — 회원 검색·목록, 역할(member/admin)·상태(active/suspended) 변경",
+          "deps": ["301", "204"],
+          "status": "pending"
+        },
+        {
+          "id": "305",
+          "title": "[FE] 라운드 그림 업로드 UI",
+          "description": "BETWEEN_ROUNDS/FINISHED에서 파일 선택·드래그&드롭·모바일 촬영 업로드, 교체·삭제, 게스트 로그인 유도",
+          "deps": ["302", "208"],
+          "status": "pending"
+        },
+        {
+          "id": "306",
+          "title": "[FE] 라운드 그림 함께 보기 갤러리",
+          "description": "참가자 그림 그리드, 라이트박스(원본 레퍼런스 비교 토글), 작성자 닉네임·아바타 표시",
+          "deps": ["305"],
+          "status": "pending"
+        },
+        {
+          "id": "307",
+          "title": "[FE] 이모지 피드백 & WS 실시간 동기화",
+          "description": "5종 이모지 토글 버튼(44×44px), 낙관적 UI, useLobbySocket에 drawing_*/reaction_updated 반영",
+          "deps": ["306", "209", "210"],
+          "status": "pending"
+        },
+        {
+          "id": "308",
+          "title": "[FE] 세션 종료 후 전체 아카이브 갤러리",
+          "description": "FinishedPanel 확장 및 /lobby/:id/gallery 라우트 (라운드별 레퍼런스+그림+이모지 영구 열람)",
+          "deps": ["306", "307", "206"],
+          "status": "pending"
+        },
+        {
+          "id": "309",
+          "title": "[FE] 5개 언어 i18n & 접근성 확장",
+          "description": "en/ko/ja/pl/zh 번역 키 추가, WCAG 2.1 AA 포커스/라이트박스 키보드 제어/aria-live",
+          "deps": ["303", "304", "308"],
+          "status": "pending"
+        },
+        {
+          "id": "310",
+          "title": "[FE] v2 프론트엔드 빌드·UX 검증",
+          "description": "모바일/태블릿 반응형, prefers-reduced-motion, ESLint·TypeScript·프로덕션 빌드 검증",
+          "deps": ["309", "211"],
+          "status": "pending"
+        }
+      ]
     }
   ]
 }

@@ -102,8 +102,10 @@ func main() {
 
 	b.WriteString("## 전체 요약\n\n")
 	b.WriteString(fmt.Sprintf("- **전체:** %d / %d 완료 (%s)\n", totalDone, totalAll, pct(totalDone, totalAll)))
-	b.WriteString(fmt.Sprintf("- **백엔드:** %s\n", phaseSummary(file, "backend")))
-	b.WriteString(fmt.Sprintf("- **프론트엔드:** %s\n", phaseSummary(file, "frontend")))
+	for _, phase := range file.Phases {
+		done, all := phaseStats(phase.Items)
+		b.WriteString(fmt.Sprintf("- **%s (%s):** %d / %d (%s)\n", phase.Label, phase.Range, done, all, pct(done, all)))
+	}
 	b.WriteString("\n")
 
 	b.WriteString("## 다음 작업 후보\n\n")
@@ -114,7 +116,7 @@ func main() {
 	b.WriteString("   - `pending` · `in_progress` · `done` · `blocked`\n")
 	b.WriteString("2. 완료 시 `completed_at`, `commit`, `artifacts`, `notes`를 채웁니다.\n")
 	b.WriteString("3. 저장 후 `make progress`를 실행합니다.\n\n")
-	b.WriteString("상세 스펙·API·아키텍처는 [`../PROJECT_PLAN.md`](../PROJECT_PLAN.md)를 참고하세요.\n")
+	b.WriteString("상세 스펙·API·아키텍처는 [`../PROJECT_PLAN.md`](../PROJECT_PLAN.md) 및 [`../V2_AUTH_GALLERY_PLAN.md`](../V2_AUTH_GALLERY_PLAN.md)를 참고하세요.\n")
 
 	if err := os.WriteFile(mdPath, []byte(b.String()), 0o644); err != nil {
 		fmt.Fprintf(os.Stderr, "write progress: %v\n", err)
@@ -156,16 +158,6 @@ func pct(done, all int) string {
 		return "0%"
 	}
 	return fmt.Sprintf("%d%%", done*100/all)
-}
-
-func phaseSummary(file WorkItemsFile, id string) string {
-	for _, phase := range file.Phases {
-		if phase.ID == id {
-			done, all := phaseStats(phase.Items)
-			return fmt.Sprintf("%d / %d (%s)", done, all, pct(done, all))
-		}
-	}
-	return "—"
 }
 
 func statusBadge(status string) string {

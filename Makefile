@@ -1,4 +1,4 @@
-.PHONY: all build push lint
+.PHONY: all build push lint progress
 
 TAG=latest
 CR=icn.vultrcr.com/homincr1
@@ -22,3 +22,6 @@ push: build_be build_fe
 
 lint:
 	golangci-lint run ./...
+
+progress:
+	go run ./scripts/update_progress

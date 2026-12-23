@@ -6,7 +6,8 @@ Guidance for coding agents working in this repository.
 
 **Before implementing features, read:**
 
-- **[docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)** — product goals, architecture, API sketch, session state machine, and **indexed WorkItems** (001–017 backend, 101–112 frontend).
+- **[docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)** — v1 product goals, architecture, API sketch, session state machine, and **indexed WorkItems** (001–017 backend, 101–112 frontend).
+- **[docs/V2_AUTH_GALLERY_PLAN.md](docs/V2_AUTH_GALLERY_PLAN.md)** — v2 spec for Keycloak OIDC auth, member management, per-round drawing uploads & shared gallery, emoji feedback, SQLite + local PVC storage, and **indexed WorkItems** (201–212 backend, 301–310 frontend).
 - **[docs/progress/PROGRESS.md](docs/progress/PROGRESS.md)** — **implementation progress** (done/pending, artifacts, next candidates). Regenerate with `make progress` after editing [`docs/progress/workitems.json`](docs/progress/workitems.json).
 
 When the user asks to implement a specific index (e.g. “003 구현해줘”), open that document, locate the matching WorkItem row, and implement only that scope unless dependencies require otherwise.
@@ -59,7 +60,7 @@ croquing/
 └── AGENTS.md
 ```
 
-Current state: **WorkItems 001–017 (backend) and 101–112 (frontend) done**. See [docs/progress/PROGRESS.md](docs/progress/PROGRESS.md).
+Current state: **v1 WorkItems 001–017 (backend) and 101–112 (frontend) done; v2 WorkItems 201–212 (backend) and 301–310 (frontend) planned on `feat/auth-and-drawings`**. See [docs/progress/PROGRESS.md](docs/progress/PROGRESS.md).
 
 ## Conventions for agents
 
@@ -100,7 +101,9 @@ Treat doc updates as part of the same change, not optional follow-up.
 
 | Range | Phase |
 |-------|--------|
-| 001–017 | Backend: scaffold → HTTP/WS → Pixabay → session & timer → integration tests |
-| 101–112 | Frontend: React → lobby UI → search/select → drawing screen with timer |
+| 001–017 | v1 Backend: scaffold → HTTP/WS → Pixabay → session & timer → integration tests |
+| 101–112 | v1 Frontend: React → lobby UI → search/select → drawing screen with timer |
+| 201–212 | v2 Backend: SQLite → Keycloak OIDC → members → hybrid lobby auth → uploads/gallery/emoji → WS & E2E |
+| 301–310 | v2 Frontend: Auth UI → profile/my drawings → admin members → round upload/gallery/emoji → i18n & build |
 
-Full descriptions and dependencies: **[docs/PROJECT_PLAN.md §6](docs/PROJECT_PLAN.md#6-workitem-목록)**.
+Full descriptions and dependencies: **[docs/PROJECT_PLAN.md §6](docs/PROJECT_PLAN.md#6-workitem-목록)** and **[docs/V2_AUTH_GALLERY_PLAN.md §6](docs/V2_AUTH_GALLERY_PLAN.md#6-workitem-목록-v2)**.

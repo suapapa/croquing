@@ -372,14 +372,13 @@ type LobbySnapshot struct {
 
 ---
 
-## 9. 향후 확장 (본 문서 범위外, 참고용)
+## 9. 향후 확장 (v2 계획으로 승격됨)
 
-- 참가자 닉네임·프레즌스
+인증(Keycloak OIDC), 회원관리, 매 라운드 그림 업로드·함께 보기·이모지 피드백 및 SQLite/PVC 영속화는 **[docs/V2_AUTH_GALLERY_PLAN.md](V2_AUTH_GALLERY_PLAN.md)** (WorkItems **201–212** 백엔드, **301–310** 프론트엔드)에서 정의한다.
+
+기타 참고 항목:
 - `next` 자동 진행(countdown 후)
-- 로비 영속화(Redis/DB)
-- 그리기 결과물 업로드·갤러리
-- `DRAW_DURATION` 로비별 커스터마izatio
-- 다국어 UI
+- PostgreSQL / S3 스토리지 어댑터 교체
 
 ---
 
