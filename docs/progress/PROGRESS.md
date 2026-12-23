@@ -3,7 +3,7 @@
 > **자동 생성 문서** — 직접 수정하지 마세요.  
 > 소스: [`workitems.json`](workitems.json) · 갱신: `make progress`
 
-마지막 갱신: **2026-12-23 11:25 KST**
+마지막 갱신: **2026-12-23 11:27 KST**
 
 ## Phase A — 백엔드 (001-017)
 
@@ -234,12 +234,12 @@
 
 선행 조건: v1 완료 (001-017, 101-112)
 
-진행: **1 / 12** (8%)
+진행: **2 / 12** (16%)
 
 | Index | 상태 | 제목 | deps | 산출물 검증 |
 |-------|------|------|------|-------------|
 | **201** | ✅ done | [BE] SQLite DB 연결·마이그레이션 | 017 | ✓ |
-| **202** | ⬜ pending | [BE] Keycloak OIDC & 세션 관리 | 201 | — |
+| **202** | ✅ done | [BE] Keycloak OIDC & 세션 관리 | 201 | ✓ |
 | **203** | ⬜ pending | [BE] 인증 라우트 & 미들웨어 | 202 | — |
 | **204** | ⬜ pending | [BE] 회원 도메인·프로필·회원관리 API | 201, 203 | — |
 | **205** | ⬜ pending | [BE] 하이브리드 로비 권한 통합 | 204 | — |
@@ -258,6 +258,12 @@
 - 완료일: 2026-12-23
 - 산출물: internal/db/db.go, internal/db/migrations.go, internal/db/db_test.go, internal/config/config.go, cmd/server/main.go
 - 메모: modernc.org/sqlite pure-Go SQLite driver (WAL, FK ON, busy_timeout). v2 initial schema migration verified with unit tests.
+
+#### 202 — [BE] Keycloak OIDC & 세션 관리
+
+- 완료일: 2026-12-23
+- 산출물: internal/auth/session.go, internal/auth/oidc.go, internal/auth/cookie.go, internal/auth/service.go, internal/auth/auth_test.go
+- 메모: Keycloak OIDC (go-oidc/v3 + PKCE S256), hashed SQLite session store, HMAC-signed OAuth state cookie, RP-initiated logout, and unit tests.
 
 ## Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310)
 
@@ -280,15 +286,15 @@
 
 ## 전체 요약
 
-- **전체:** 30 / 51 완료 (58%)
+- **전체:** 31 / 51 완료 (60%)
 - **Phase A — 백엔드 (001-017):** 17 / 17 (100%)
 - **Phase B — 프론트엔드 (101-112):** 12 / 12 (100%)
-- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 1 / 12 (8%)
+- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 2 / 12 (16%)
 - **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 0 / 10 (0%)
 
 ## 다음 작업 후보
 
-- **202** — [BE] Keycloak OIDC & 세션 관리 (`pending`)
+- **203** — [BE] 인증 라우트 & 미들웨어 (`pending`)
 - **207** — [BE] 파일 스토리지 & 이미지 파이프라인 (`pending`)
 
 ## 진도 갱신 방법

@@ -449,7 +449,16 @@
           "title": "[BE] Keycloak OIDC & 세션 관리",
           "description": "go-oidc + OAuth2 Authorization Code + PKCE, auth_sessions DB 저장, HttpOnly 쿠키, RP-initiated logout, AUTH_DEV_MODE",
           "deps": ["201"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "internal/auth/session.go",
+            "internal/auth/oidc.go",
+            "internal/auth/cookie.go",
+            "internal/auth/service.go",
+            "internal/auth/auth_test.go"
+          ],
+          "notes": "Keycloak OIDC (go-oidc/v3 + PKCE S256), hashed SQLite session store, HMAC-signed OAuth state cookie, RP-initiated logout, and unit tests."
         },
         {
           "id": "203",
