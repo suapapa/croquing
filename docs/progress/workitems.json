@@ -661,14 +661,29 @@
           "title": "[FE] 프로필 & 내 그림 히스토리 페이지",
           "description": "/profile(닉네임·아바타 수정), /me/drawings(내 라운드 그림 타임라인·세션 링크)",
           "deps": ["301", "204", "208"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "frontend/src/types/drawing.ts",
+            "frontend/src/api/drawingApi.ts",
+            "frontend/src/components/layout/PageHeader.tsx",
+            "frontend/src/pages/ProfilePage.tsx",
+            "frontend/src/pages/MyDrawingsPage.tsx"
+          ],
+          "notes": "Profile editing page (/profile) and paginated personal drawing history (/me/drawings) with session gallery links and delete support."
         },
         {
           "id": "304",
           "title": "[FE] 관리자 회원관리 페이지",
           "description": "/admin/users — 회원 검색·목록, 역할(member/admin)·상태(active/suspended) 변경",
           "deps": ["301", "204"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "frontend/src/pages/AdminUsersPage.tsx",
+            "frontend/src/App.tsx"
+          ],
+          "notes": "Site admin member management page (/admin/users) with debounced search, role/status filters, inline role/status selects, and self-modification protection."
         },
         {
           "id": "305",

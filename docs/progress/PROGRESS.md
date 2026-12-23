@@ -3,7 +3,7 @@
 > **자동 생성 문서** — 직접 수정하지 마세요.  
 > 소스: [`workitems.json`](workitems.json) · 갱신: `make progress`
 
-마지막 갱신: **2026-12-23 11:43 KST**
+마지막 갱신: **2026-12-23 11:44 KST**
 
 ## Phase A — 백엔드 (001-017)
 
@@ -329,14 +329,14 @@
 
 선행 조건: v2 백엔드 완료 (201-212)
 
-진행: **2 / 10** (20%)
+진행: **4 / 10** (40%)
 
 | Index | 상태 | 제목 | deps | 산출물 검증 |
 |-------|------|------|------|-------------|
 | **301** | ✅ done | [FE] 인증 컨텍스트 & 헤더 로그인 UI | 203 | ✓ |
 | **302** | ✅ done | [FE] 하이브리드 권한 UI 전환 | 301, 205 | ✓ |
-| **303** | ⬜ pending | [FE] 프로필 & 내 그림 히스토리 페이지 | 301, 204, 208 | — |
-| **304** | ⬜ pending | [FE] 관리자 회원관리 페이지 | 301, 204 | — |
+| **303** | ✅ done | [FE] 프로필 & 내 그림 히스토리 페이지 | 301, 204, 208 | ✓ |
+| **304** | ✅ done | [FE] 관리자 회원관리 페이지 | 301, 204 | ✓ |
 | **305** | ⬜ pending | [FE] 라운드 그림 업로드 UI | 302, 208 | — |
 | **306** | ⬜ pending | [FE] 라운드 그림 함께 보기 갤러리 | 305 | — |
 | **307** | ⬜ pending | [FE] 이모지 피드백 & WS 실시간 동기화 | 306, 209, 210 | — |
@@ -358,18 +358,28 @@
 - 산출물: frontend/src/types/lobby.ts, frontend/src/pages/HomePage.tsx, frontend/src/pages/LobbyPage.tsx, frontend/src/components/layout/LobbyLayout.tsx
 - 메모: HomePage gates lobby creation on login with guest join note; LobbyPage checks host_user_id/site admin role with archived snapshot fallback.
 
+#### 303 — [FE] 프로필 & 내 그림 히스토리 페이지
+
+- 완료일: 2026-12-23
+- 산출물: frontend/src/types/drawing.ts, frontend/src/api/drawingApi.ts, frontend/src/components/layout/PageHeader.tsx, frontend/src/pages/ProfilePage.tsx, frontend/src/pages/MyDrawingsPage.tsx
+- 메모: Profile editing page (/profile) and paginated personal drawing history (/me/drawings) with session gallery links and delete support.
+
+#### 304 — [FE] 관리자 회원관리 페이지
+
+- 완료일: 2026-12-23
+- 산출물: frontend/src/pages/AdminUsersPage.tsx, frontend/src/App.tsx
+- 메모: Site admin member management page (/admin/users) with debounced search, role/status filters, inline role/status selects, and self-modification protection.
+
 ## 전체 요약
 
-- **전체:** 43 / 51 완료 (84%)
+- **전체:** 45 / 51 완료 (88%)
 - **Phase A — 백엔드 (001-017):** 17 / 17 (100%)
 - **Phase B — 프론트엔드 (101-112):** 12 / 12 (100%)
 - **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 12 / 12 (100%)
-- **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 2 / 10 (20%)
+- **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 4 / 10 (40%)
 
 ## 다음 작업 후보
 
-- **303** — [FE] 프로필 & 내 그림 히스토리 페이지 (`pending`)
-- **304** — [FE] 관리자 회원관리 페이지 (`pending`)
 - **305** — [FE] 라운드 그림 업로드 UI (`pending`)
 
 ## 진도 갱신 방법
