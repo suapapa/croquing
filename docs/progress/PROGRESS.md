@@ -3,7 +3,7 @@
 > **자동 생성 문서** — 직접 수정하지 마세요.  
 > 소스: [`workitems.json`](workitems.json) · 갱신: `make progress`
 
-마지막 갱신: **2026-12-23 11:38 KST**
+마지막 갱신: **2026-12-23 11:40 KST**
 
 ## Phase A — 백엔드 (001-017)
 
@@ -234,7 +234,7 @@
 
 선행 조건: v1 완료 (001-017, 101-112)
 
-진행: **11 / 12** (91%)
+진행: **12 / 12** (100%)
 
 | Index | 상태 | 제목 | deps | 산출물 검증 |
 |-------|------|------|------|-------------|
@@ -249,7 +249,7 @@
 | **209** | ✅ done | [BE] 이모지 피드백 API | 208 | ✓ |
 | **210** | ✅ done | [BE] 그림·이모지 실시간 WS 이벤트 | 208, 209 | ✓ |
 | **211** | ✅ done | [BE] 배포·인프라 설정 업데이트 | 203, 207 | ✓ |
-| **212** | ⬜ pending | [BE] v2 백엔드 통합 테스트 | 209, 210 | — |
+| **212** | ✅ done | [BE] v2 백엔드 통합 테스트 | 209, 210 | ✓ |
 
 ### 완료 항목 상세
 
@@ -319,6 +319,12 @@
 - 산출물: deploy/k8s/nginx-sidecar.conf, deploy/k8s/app.yaml, deploy/k8s/secret.example.yaml, docker-compose.yml, frontend/vite.config.ts
 - 메모: Added /auth/ proxy & 12m body limit to nginx sidecar and Vite proxy, k8s 10Gi RWO PVC (/data) with Recreate strategy, OIDC Secret keys, and local docker-compose volume + dev-auth env defaults.
 
+#### 212 — [BE] v2 백엔드 통합 테스트
+
+- 완료일: 2026-12-23
+- 산출물: internal/http/v2_integration_test.go
+- 메모: End-to-end HTTP + WebSocket test verifying OIDC login, hybrid lobby control, timer expiry, drawing upload WS broadcast, emoji reaction WS broadcast, and post-restart SQLite/disk gallery persistence.
+
 ## Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310)
 
 선행 조건: v2 백엔드 완료 (201-212)
@@ -340,15 +346,14 @@
 
 ## 전체 요약
 
-- **전체:** 40 / 51 완료 (78%)
+- **전체:** 41 / 51 완료 (80%)
 - **Phase A — 백엔드 (001-017):** 17 / 17 (100%)
 - **Phase B — 프론트엔드 (101-112):** 12 / 12 (100%)
-- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 11 / 12 (91%)
+- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 12 / 12 (100%)
 - **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 0 / 10 (0%)
 
 ## 다음 작업 후보
 
-- **212** — [BE] v2 백엔드 통합 테스트 (`pending`)
 - **301** — [FE] 인증 컨텍스트 & 헤더 로그인 UI (`pending`)
 
 ## 진도 갱신 방법

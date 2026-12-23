@@ -609,7 +609,12 @@
           "title": "[BE] v2 백엔드 통합 테스트",
           "description": "Mock OIDC + SQLite + LocalDiskStore E2E 테스트 (로그인→로비→라운드→업로드/WS→이모지→아카이브/회원관리)",
           "deps": ["209", "210"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "internal/http/v2_integration_test.go"
+          ],
+          "notes": "End-to-end HTTP + WebSocket test verifying OIDC login, hybrid lobby control, timer expiry, drawing upload WS broadcast, emoji reaction WS broadcast, and post-restart SQLite/disk gallery persistence."
         }
       ]
     },
