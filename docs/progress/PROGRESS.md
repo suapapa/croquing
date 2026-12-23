@@ -3,7 +3,7 @@
 > **자동 생성 문서** — 직접 수정하지 마세요.  
 > 소스: [`workitems.json`](workitems.json) · 갱신: `make progress`
 
-마지막 갱신: **2026-12-23 11:44 KST**
+마지막 갱신: **2026-12-23 11:47 KST**
 
 ## Phase A — 백엔드 (001-017)
 
@@ -329,7 +329,7 @@
 
 선행 조건: v2 백엔드 완료 (201-212)
 
-진행: **4 / 10** (40%)
+진행: **10 / 10** (100%)
 
 | Index | 상태 | 제목 | deps | 산출물 검증 |
 |-------|------|------|------|-------------|
@@ -337,12 +337,12 @@
 | **302** | ✅ done | [FE] 하이브리드 권한 UI 전환 | 301, 205 | ✓ |
 | **303** | ✅ done | [FE] 프로필 & 내 그림 히스토리 페이지 | 301, 204, 208 | ✓ |
 | **304** | ✅ done | [FE] 관리자 회원관리 페이지 | 301, 204 | ✓ |
-| **305** | ⬜ pending | [FE] 라운드 그림 업로드 UI | 302, 208 | — |
-| **306** | ⬜ pending | [FE] 라운드 그림 함께 보기 갤러리 | 305 | — |
-| **307** | ⬜ pending | [FE] 이모지 피드백 & WS 실시간 동기화 | 306, 209, 210 | — |
-| **308** | ⬜ pending | [FE] 세션 종료 후 전체 아카이브 갤러리 | 306, 307, 206 | — |
-| **309** | ⬜ pending | [FE] 5개 언어 i18n & 접근성 확장 | 303, 304, 308 | — |
-| **310** | ⬜ pending | [FE] v2 프론트엔드 빌드·UX 검증 | 309, 211 | — |
+| **305** | ✅ done | [FE] 라운드 그림 업로드 UI | 302, 208 | ✓ |
+| **306** | ✅ done | [FE] 라운드 그림 함께 보기 갤러리 | 305 | ✓ |
+| **307** | ✅ done | [FE] 이모지 피드백 & WS 실시간 동기화 | 306, 209, 210 | ✓ |
+| **308** | ✅ done | [FE] 세션 종료 후 전체 아카이브 갤러리 | 306, 307, 206 | ✓ |
+| **309** | ✅ done | [FE] 5개 언어 i18n & 접근성 확장 | 303, 304, 308 | ✓ |
+| **310** | ✅ done | [FE] v2 프론트엔드 빌드·UX 검증 | 309, 211 | ✓ |
 
 ### 완료 항목 상세
 
@@ -370,17 +370,53 @@
 - 산출물: frontend/src/pages/AdminUsersPage.tsx, frontend/src/App.tsx
 - 메모: Site admin member management page (/admin/users) with debounced search, role/status filters, inline role/status selects, and self-modification protection.
 
+#### 305 — [FE] 라운드 그림 업로드 UI
+
+- 완료일: 2026-12-23
+- 산출물: frontend/src/components/drawings/DrawingUploadBox.tsx
+- 메모: File picker + drag-and-drop upload with local preview, optional caption, replace support, and guest sign-in prompt.
+
+#### 306 — [FE] 라운드 그림 함께 보기 갤러리
+
+- 완료일: 2026-12-23
+- 산출물: frontend/src/components/drawings/RoundDrawingGallery.tsx
+- 메모: Responsive participant sketch grid with author avatars, author/admin delete, and accessible Escape-dismissible lightbox with side-by-side reference photo comparison.
+
+#### 307 — [FE] 이모지 피드백 & WS 실시간 동기화
+
+- 완료일: 2026-12-23
+- 산출물: frontend/src/components/drawings/EmojiReactionBar.tsx, frontend/src/hooks/useLobbySocket.ts, frontend/src/pages/LobbyPage.tsx, frontend/src/components/phases/LobbyPhaseContent.tsx, frontend/src/components/phases/SessionBreakPanels.tsx
+- 메모: 5-emoji reaction bar (44x44px touch targets) with optimistic updates and live WS synchronization for drawing_added, drawing_deleted, and reaction_updated.
+
+#### 308 — [FE] 세션 종료 후 전체 아카이브 갤러리
+
+- 완료일: 2026-12-23
+- 산출물: frontend/src/pages/SessionGalleryPage.tsx, frontend/src/components/phases/SessionBreakPanels.tsx, frontend/src/App.tsx
+- 메모: Dedicated /lobby/:id/gallery archive page plus inline round-tabbed FinishedPanel review with late upload and emoji reactions.
+
+#### 309 — [FE] 5개 언어 i18n & 접근성 확장
+
+- 완료일: 2026-12-23
+- 산출물: frontend/src/lib/i18nV2.ts, frontend/src/lib/i18n.ts
+- 메모: Complete 5-locale (en, ko, ja, pl, zh) translations for auth, profile, member management, uploads, gallery, and emoji feedback with ARIA labels and Escape keyboard handling.
+
+#### 310 — [FE] v2 프론트엔드 빌드·UX 검증
+
+- 완료일: 2026-12-23
+- 산출물: frontend/src/index.css
+- 메모: Responsive grid layouts, 44px touch targets, prefers-reduced-motion rules, ESLint clean, tsc -b and Vite production build verified.
+
 ## 전체 요약
 
-- **전체:** 45 / 51 완료 (88%)
+- **전체:** 51 / 51 완료 (100%)
 - **Phase A — 백엔드 (001-017):** 17 / 17 (100%)
 - **Phase B — 프론트엔드 (101-112):** 12 / 12 (100%)
 - **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 12 / 12 (100%)
-- **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 4 / 10 (40%)
+- **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 10 / 10 (100%)
 
 ## 다음 작업 후보
 
-- **305** — [FE] 라운드 그림 업로드 UI (`pending`)
+현재 선행 작업이 모두 완료된 후보가 없습니다.
 
 ## 진도 갱신 방법
 

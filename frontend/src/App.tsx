@@ -6,6 +6,7 @@ import { HomePage } from './pages/HomePage'
 import { LobbyPage } from './pages/LobbyPage'
 import { MyDrawingsPage } from './pages/MyDrawingsPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { SessionGalleryPage } from './pages/SessionGalleryPage'
 import { useLanguage } from './lib/i18n'
 import './index.css'
 
@@ -19,6 +20,7 @@ function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/lobby/:id" element={<LobbyPage />} />
+            <Route path="/lobby/:id/gallery" element={<SessionGalleryPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/me/drawings" element={<MyDrawingsPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />

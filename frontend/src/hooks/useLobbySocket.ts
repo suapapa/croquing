@@ -28,6 +28,7 @@ function computeServerOffset(snapshot: LobbySnapshot): number {
 
 export function useLobbySocket(
   lobbyId: string | undefined,
+  onEvent?: (envelope: WsEnvelope) => void,
 ): UseLobbySocketResult {
   const [snapshot, setSnapshot] = useState<LobbySnapshot | null>(null)
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
@@ -35,6 +36,11 @@ export function useLobbySocket(
   const [error, setError] = useState<string | null>(null)
   const retryDelayRef = useRef(INITIAL_RETRY_MS)
   const reconnectTimerRef = useRef<number | null>(null)
+  const onEventRef = useRef(onEvent)
+
+  useEffect(() => {
+    onEventRef.current = onEvent
+  }, [onEvent])
 
   useEffect(() => {
     if (!lobbyId) {
@@ -91,14 +97,19 @@ export function useLobbySocket(
 
         try {
           const envelope = JSON.parse(String(event.data)) as WsEnvelope
-          if (envelope.type !== 'snapshot' || !envelope.payload) {
+          if (!envelope.type || !envelope.payload) {
             return
           }
 
-          const snap = envelope.payload as LobbySnapshot
-          setSnapshot(snap)
-          setServerTimeOffsetMs(computeServerOffset(snap))
-          setError(null)
+          if (envelope.type === 'snapshot') {
+            const snap = envelope.payload as LobbySnapshot
+            setSnapshot(snap)
+            setServerTimeOffsetMs(computeServerOffset(snap))
+            setError(null)
+            return
+          }
+
+          onEventRef.current?.(envelope)
         } catch {
           setError('Received invalid lobby update')
         }

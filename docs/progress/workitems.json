@@ -690,42 +690,79 @@
           "title": "[FE] 라운드 그림 업로드 UI",
           "description": "BETWEEN_ROUNDS/FINISHED에서 파일 선택·드래그&드롭·모바일 촬영 업로드, 교체·삭제, 게스트 로그인 유도",
           "deps": ["302", "208"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "frontend/src/components/drawings/DrawingUploadBox.tsx"
+          ],
+          "notes": "File picker + drag-and-drop upload with local preview, optional caption, replace support, and guest sign-in prompt."
         },
         {
           "id": "306",
           "title": "[FE] 라운드 그림 함께 보기 갤러리",
           "description": "참가자 그림 그리드, 라이트박스(원본 레퍼런스 비교 토글), 작성자 닉네임·아바타 표시",
           "deps": ["305"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "frontend/src/components/drawings/RoundDrawingGallery.tsx"
+          ],
+          "notes": "Responsive participant sketch grid with author avatars, author/admin delete, and accessible Escape-dismissible lightbox with side-by-side reference photo comparison."
         },
         {
           "id": "307",
           "title": "[FE] 이모지 피드백 & WS 실시간 동기화",
           "description": "5종 이모지 토글 버튼(44×44px), 낙관적 UI, useLobbySocket에 drawing_*/reaction_updated 반영",
           "deps": ["306", "209", "210"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "frontend/src/components/drawings/EmojiReactionBar.tsx",
+            "frontend/src/hooks/useLobbySocket.ts",
+            "frontend/src/pages/LobbyPage.tsx",
+            "frontend/src/components/phases/LobbyPhaseContent.tsx",
+            "frontend/src/components/phases/SessionBreakPanels.tsx"
+          ],
+          "notes": "5-emoji reaction bar (44x44px touch targets) with optimistic updates and live WS synchronization for drawing_added, drawing_deleted, and reaction_updated."
         },
         {
           "id": "308",
           "title": "[FE] 세션 종료 후 전체 아카이브 갤러리",
           "description": "FinishedPanel 확장 및 /lobby/:id/gallery 라우트 (라운드별 레퍼런스+그림+이모지 영구 열람)",
           "deps": ["306", "307", "206"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "frontend/src/pages/SessionGalleryPage.tsx",
+            "frontend/src/components/phases/SessionBreakPanels.tsx",
+            "frontend/src/App.tsx"
+          ],
+          "notes": "Dedicated /lobby/:id/gallery archive page plus inline round-tabbed FinishedPanel review with late upload and emoji reactions."
         },
         {
           "id": "309",
           "title": "[FE] 5개 언어 i18n & 접근성 확장",
           "description": "en/ko/ja/pl/zh 번역 키 추가, WCAG 2.1 AA 포커스/라이트박스 키보드 제어/aria-live",
           "deps": ["303", "304", "308"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "frontend/src/lib/i18nV2.ts",
+            "frontend/src/lib/i18n.ts"
+          ],
+          "notes": "Complete 5-locale (en, ko, ja, pl, zh) translations for auth, profile, member management, uploads, gallery, and emoji feedback with ARIA labels and Escape keyboard handling."
         },
         {
           "id": "310",
           "title": "[FE] v2 프론트엔드 빌드·UX 검증",
           "description": "모바일/태블릿 반응형, prefers-reduced-motion, ESLint·TypeScript·프로덕션 빌드 검증",
           "deps": ["309", "211"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "frontend/src/index.css"
+          ],
+          "notes": "Responsive grid layouts, 44px touch targets, prefers-reduced-motion rules, ESLint clean, tsc -b and Vite production build verified."
         }
       ]
     }

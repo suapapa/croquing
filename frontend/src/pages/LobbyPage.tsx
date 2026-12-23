@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getLobby } from '../api/lobbyApi'
 import { AdminControls } from '../components/admin/AdminControls'
@@ -8,13 +8,22 @@ import { useAuth } from '../contexts/authContextValue'
 import { useLobbySocket } from '../hooks/useLobbySocket'
 import { isLobbyAdmin } from '../lib/adminStorage'
 import { t } from '../lib/i18n'
-import type { LobbySnapshot, Photo } from '../types/lobby'
+import type { LobbySnapshot, Photo, WsEnvelope } from '../types/lobby'
+
+export interface SequencedWsEvent {
+  seq: number
+  envelope: WsEnvelope
+}
 
 export function LobbyPage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
+  const [lastWsEvent, setLastWsEvent] = useState<SequencedWsEvent | null>(null)
+  const handleWsEvent = useCallback((envelope: WsEnvelope) => {
+    setLastWsEvent((prev) => ({ seq: (prev?.seq ?? 0) + 1, envelope }))
+  }, [])
   const { snapshot: wsSnapshot, status, serverTimeOffsetMs, error } =
-    useLobbySocket(id)
+    useLobbySocket(id, handleWsEvent)
   const [archivedSnapshot, setArchivedSnapshot] =
     useState<LobbySnapshot | null>(null)
   const [selectedPhotos, setSelectedPhotos] = useState<Photo[]>([])
@@ -78,6 +87,7 @@ export function LobbyPage() {
             isAdmin={isAdmin}
             selectedPhotos={selectedPhotos}
             onSelectionChange={setSelectedPhotos}
+            lastWsEvent={lastWsEvent}
           />
         ) : null}
       </LobbyLayout>

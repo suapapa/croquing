@@ -1,5 +1,5 @@
-import type { LobbySnapshot } from '../../types/lobby'
-import type { Photo } from '../../types/lobby'
+import type { LobbySnapshot, Photo } from '../../types/lobby'
+import type { SequencedWsEvent } from '../../pages/LobbyPage'
 import { DrawingPanel } from './DrawingPanel'
 import { PhotoSelectionPanel } from './PhotoSelectionPanel'
 import { ReadyPanel } from './ReadyPanel'
@@ -12,6 +12,7 @@ interface LobbyPhaseContentProps {
   isAdmin: boolean
   selectedPhotos: Photo[]
   onSelectionChange: (photos: Photo[]) => void
+  lastWsEvent?: SequencedWsEvent | null
 }
 
 export function LobbyPhaseContent({
@@ -21,6 +22,7 @@ export function LobbyPhaseContent({
   isAdmin,
   selectedPhotos,
   onSelectionChange,
+  lastWsEvent,
 }: LobbyPhaseContentProps) {
   switch (snapshot.phase) {
     case 'WAITING':
@@ -47,10 +49,21 @@ export function LobbyPhaseContent({
       )
     case 'BETWEEN_ROUNDS':
       return (
-        <BetweenPanel lobbyId={lobbyId} snapshot={snapshot} isAdmin={isAdmin} />
+        <BetweenPanel
+          lobbyId={lobbyId}
+          snapshot={snapshot}
+          isAdmin={isAdmin}
+          lastWsEvent={lastWsEvent}
+        />
       )
     case 'FINISHED':
-      return <FinishedPanel lobbyId={lobbyId} snapshot={snapshot} />
+      return (
+        <FinishedPanel
+          lobbyId={lobbyId}
+          snapshot={snapshot}
+          lastWsEvent={lastWsEvent}
+        />
+      )
     default:
       return null
   }
