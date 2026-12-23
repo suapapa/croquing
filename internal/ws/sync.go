@@ -55,6 +55,19 @@ func (s *SnapshotSync) Broadcast(ctx context.Context, lobbyID string) error {
 	return nil
 }
 
+// BroadcastEvent sends a typed event envelope to all clients subscribed to a lobby.
+func (s *SnapshotSync) BroadcastEvent(lobbyID, messageType string, payload any) error {
+	if s.hub.ClientCount(lobbyID) == 0 {
+		return nil
+	}
+	message, err := MarshalEnvelope(messageType, payload)
+	if err != nil {
+		return err
+	}
+	s.hub.Broadcast(lobbyID, message)
+	return nil
+}
+
 // LobbyExists reports whether the lobby can be subscribed to.
 func (s *SnapshotSync) LobbyExists(ctx context.Context, lobbyID string) error {
 	_, err := s.store.Get(ctx, lobbyID)

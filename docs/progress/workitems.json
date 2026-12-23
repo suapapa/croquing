@@ -578,7 +578,15 @@
           "title": "[BE] 그림·이모지 실시간 WS 이벤트",
           "description": "drawing_added, drawing_deleted, reaction_updated WS 이벤트 정의 및 로비 허브 브로드캐스트",
           "deps": ["208", "209"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "internal/ws/message.go",
+            "internal/ws/sync.go",
+            "internal/ws/events_test.go",
+            "internal/http/drawing_handlers.go"
+          ],
+          "notes": "BroadcastEvent on SnapshotSync emitting drawing_added, drawing_deleted, and reaction_updated envelopes to subscribed lobby clients."
         },
         {
           "id": "211",

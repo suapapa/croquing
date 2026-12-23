@@ -69,7 +69,7 @@ func newRouterWithDeps(deps routerDeps) *gin.Engine {
 	registerAuthRoutes(r, api, deps.authService, deps.userStore)
 	registerUserRoutes(api, deps.userStore)
 	registerLobbyRoutes(api, deps.store, deps.archiveStore, deps.drawDuration, deps.lobbySync, deps.authService != nil)
-	registerDrawingRoutes(api, deps.store, deps.archiveStore, deps.drawingStore, deps.blobStore, deps.maxUploadBytes)
+	registerDrawingRoutes(api, deps.store, deps.archiveStore, deps.drawingStore, deps.blobStore, deps.lobbySync, deps.maxUploadBytes)
 	if deps.pixabayClient != nil {
 		registerPixabayRoutes(api, deps.store, deps.pixabayClient)
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/suapapa/croquing/internal/drawing"
 	"github.com/suapapa/croquing/internal/lobby"
 	"github.com/suapapa/croquing/internal/storage"
+	"github.com/suapapa/croquing/internal/ws"
 )
 
 type drawingHandler struct {
@@ -24,6 +25,7 @@ type drawingHandler struct {
 	archiveStore   archive.Store
 	drawingStore   drawing.Store
 	blobStore      storage.BlobStore
+	lobbySync      *ws.SnapshotSync
 	maxUploadBytes int64
 }
 
@@ -40,7 +42,7 @@ type galleryResponse struct {
 	Rounds      []galleryRoundResponse `json:"rounds"`
 }
 
-func registerDrawingRoutes(api *gin.RouterGroup, lobbyStore lobby.Store, archiveStore archive.Store, drawingStore drawing.Store, blobStore storage.BlobStore, maxUploadBytes int64) {
+func registerDrawingRoutes(api *gin.RouterGroup, lobbyStore lobby.Store, archiveStore archive.Store, drawingStore drawing.Store, blobStore storage.BlobStore, lobbySync *ws.SnapshotSync, maxUploadBytes int64) {
 	if drawingStore == nil || blobStore == nil {
 		return
 	}
@@ -53,6 +55,7 @@ func registerDrawingRoutes(api *gin.RouterGroup, lobbyStore lobby.Store, archive
 		archiveStore:   archiveStore,
 		drawingStore:   drawingStore,
 		blobStore:      blobStore,
+		lobbySync:      lobbySync,
 		maxUploadBytes: maxUploadBytes,
 	}
 
@@ -161,6 +164,15 @@ func (h *drawingHandler) uploadDrawing(c *gin.Context) {
 		if delErr := h.blobStore.Delete(ctx, oldThumb); delErr != nil {
 			slog.Warn("failed to clean up replaced thumbnail blob", "key", oldThumb, "err", delErr)
 		}
+	}
+
+	if h.lobbySync != nil {
+		publicDrawing := created
+		publicDrawing.MyReactions = make([]string, 0)
+		_ = h.lobbySync.BroadcastEvent(lobbyID, ws.MessageTypeDrawingAdded, ws.DrawingAddedPayload{
+			RoundNumber: roundNum,
+			Drawing:     publicDrawing,
+		})
 	}
 
 	c.JSON(http.StatusCreated, gin.H{"drawing": created})
@@ -400,6 +412,13 @@ func (h *drawingHandler) deleteDrawing(c *gin.Context) {
 	_ = h.blobStore.Delete(ctx, deleted.FilePath)
 	_ = h.blobStore.Delete(ctx, deleted.ThumbPath)
 
+	if h.lobbySync != nil {
+		_ = h.lobbySync.BroadcastEvent(deleted.LobbyID, ws.MessageTypeDrawingDeleted, ws.DrawingDeletedPayload{
+			RoundNumber: deleted.RoundNumber,
+			DrawingID:   deleted.ID,
+		})
+	}
+
 	c.JSON(http.StatusOK, gin.H{"deleted": true, "id": deleted.ID})
 }
 
@@ -438,6 +457,14 @@ func (h *drawingHandler) toggleReaction(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update reaction"})
 		}
 		return
+	}
+
+	if h.lobbySync != nil {
+		_ = h.lobbySync.BroadcastEvent(result.LobbyID, ws.MessageTypeReactionUpdated, ws.ReactionUpdatedPayload{
+			RoundNumber: result.RoundNumber,
+			DrawingID:   result.DrawingID,
+			Counts:      result.Counts,
+		})
 	}
 
 	c.JSON(http.StatusOK, result)

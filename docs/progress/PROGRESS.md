@@ -234,7 +234,7 @@
 
 선행 조건: v1 완료 (001-017, 101-112)
 
-진행: **9 / 12** (75%)
+진행: **10 / 12** (83%)
 
 | Index | 상태 | 제목 | deps | 산출물 검증 |
 |-------|------|------|------|-------------|
@@ -247,7 +247,7 @@
 | **207** | ✅ done | [BE] 파일 스토리지 & 이미지 파이프라인 | 201 | ✓ |
 | **208** | ✅ done | [BE] 라운드 그림 업로드·조회·삭제 API | 205, 206, 207 | ✓ |
 | **209** | ✅ done | [BE] 이모지 피드백 API | 208 | ✓ |
-| **210** | ⬜ pending | [BE] 그림·이모지 실시간 WS 이벤트 | 208, 209 | — |
+| **210** | ✅ done | [BE] 그림·이모지 실시간 WS 이벤트 | 208, 209 | ✓ |
 | **211** | ⬜ pending | [BE] 배포·인프라 설정 업데이트 | 203, 207 | — |
 | **212** | ⬜ pending | [BE] v2 백엔드 통합 테스트 | 209, 210 | — |
 
@@ -307,6 +307,12 @@
 - 산출물: internal/drawing/reactions.go, internal/drawing/reactions_test.go, internal/http/drawing_handlers.go, internal/http/drawing_handlers_test.go
 - 메모: Atomic SQLite ToggleReaction for the 5 fixed emojis (heart, clap, fire, heart_eyes, sparkles) with POST /api/drawings/:drawingId/reactions and hydrated counts.
 
+#### 210 — [BE] 그림·이모지 실시간 WS 이벤트
+
+- 완료일: 2026-12-23
+- 산출물: internal/ws/message.go, internal/ws/sync.go, internal/ws/events_test.go, internal/http/drawing_handlers.go
+- 메모: BroadcastEvent on SnapshotSync emitting drawing_added, drawing_deleted, and reaction_updated envelopes to subscribed lobby clients.
+
 ## Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310)
 
 선행 조건: v2 백엔드 완료 (201-212)
@@ -328,16 +334,16 @@
 
 ## 전체 요약
 
-- **전체:** 38 / 51 완료 (74%)
+- **전체:** 39 / 51 완료 (76%)
 - **Phase A — 백엔드 (001-017):** 17 / 17 (100%)
 - **Phase B — 프론트엔드 (101-112):** 12 / 12 (100%)
-- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 9 / 12 (75%)
+- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 10 / 12 (83%)
 - **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 0 / 10 (0%)
 
 ## 다음 작업 후보
 
-- **210** — [BE] 그림·이모지 실시간 WS 이벤트 (`pending`)
 - **211** — [BE] 배포·인프라 설정 업데이트 (`pending`)
+- **212** — [BE] v2 백엔드 통합 테스트 (`pending`)
 - **301** — [FE] 인증 컨텍스트 & 헤더 로그인 UI (`pending`)
 
 ## 진도 갱신 방법
