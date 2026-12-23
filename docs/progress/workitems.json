@@ -484,7 +484,16 @@
           "title": "[BE] 회원 도메인·프로필·회원관리 API",
           "description": "UserStore(interface + SQLite), 최초 로그인 자동 프로비저닝, PATCH /api/me, GET/PATCH /api/admin/users",
           "deps": ["201", "203"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "internal/user/model.go",
+            "internal/user/store.go",
+            "internal/user/store_test.go",
+            "internal/http/user_handlers.go",
+            "internal/http/user_handlers_test.go"
+          ],
+          "notes": "Profile updates (PATCH /api/me), admin member listing/search/pagination (GET /api/admin/users), role/status management with self-demote/suspend guard (PATCH /api/admin/users/:id)."
         },
         {
           "id": "205",

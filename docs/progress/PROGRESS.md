@@ -3,7 +3,7 @@
 > **자동 생성 문서** — 직접 수정하지 마세요.  
 > 소스: [`workitems.json`](workitems.json) · 갱신: `make progress`
 
-마지막 갱신: **2026-12-23 11:28 KST**
+마지막 갱신: **2026-12-23 11:29 KST**
 
 ## Phase A — 백엔드 (001-017)
 
@@ -234,14 +234,14 @@
 
 선행 조건: v1 완료 (001-017, 101-112)
 
-진행: **3 / 12** (25%)
+진행: **4 / 12** (33%)
 
 | Index | 상태 | 제목 | deps | 산출물 검증 |
 |-------|------|------|------|-------------|
 | **201** | ✅ done | [BE] SQLite DB 연결·마이그레이션 | 017 | ✓ |
 | **202** | ✅ done | [BE] Keycloak OIDC & 세션 관리 | 201 | ✓ |
 | **203** | ✅ done | [BE] 인증 라우트 & 미들웨어 | 202 | ✓ |
-| **204** | ⬜ pending | [BE] 회원 도메인·프로필·회원관리 API | 201, 203 | — |
+| **204** | ✅ done | [BE] 회원 도메인·프로필·회원관리 API | 201, 203 | ✓ |
 | **205** | ⬜ pending | [BE] 하이브리드 로비 권한 통합 | 204 | — |
 | **206** | ⬜ pending | [BE] 세션·라운드 아카이브 영속화 | 201, 205 | — |
 | **207** | ⬜ pending | [BE] 파일 스토리지 & 이미지 파이프라인 | 201 | — |
@@ -271,6 +271,12 @@
 - 산출물: internal/user/model.go, internal/user/store.go, internal/http/auth_middleware.go, internal/http/auth_handlers.go, internal/http/auth_handlers_test.go, internal/http/cors.go, internal/http/router.go, internal/http/server.go
 - 메모: Auth routes (/auth/login, /auth/callback, /auth/logout, /auth/dev-login, GET /api/me), optional/required/admin middleware, CORS credentials support, and unit tests.
 
+#### 204 — [BE] 회원 도메인·프로필·회원관리 API
+
+- 완료일: 2026-12-23
+- 산출물: internal/user/model.go, internal/user/store.go, internal/user/store_test.go, internal/http/user_handlers.go, internal/http/user_handlers_test.go
+- 메모: Profile updates (PATCH /api/me), admin member listing/search/pagination (GET /api/admin/users), role/status management with self-demote/suspend guard (PATCH /api/admin/users/:id).
+
 ## Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310)
 
 선행 조건: v2 백엔드 완료 (201-212)
@@ -292,15 +298,15 @@
 
 ## 전체 요약
 
-- **전체:** 32 / 51 완료 (62%)
+- **전체:** 33 / 51 완료 (64%)
 - **Phase A — 백엔드 (001-017):** 17 / 17 (100%)
 - **Phase B — 프론트엔드 (101-112):** 12 / 12 (100%)
-- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 3 / 12 (25%)
+- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 4 / 12 (33%)
 - **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 0 / 10 (0%)
 
 ## 다음 작업 후보
 
-- **204** — [BE] 회원 도메인·프로필·회원관리 API (`pending`)
+- **205** — [BE] 하이브리드 로비 권한 통합 (`pending`)
 - **207** — [BE] 파일 스토리지 & 이미지 파이프라인 (`pending`)
 - **301** — [FE] 인증 컨텍스트 & 헤더 로그인 UI (`pending`)
 

@@ -88,3 +88,18 @@ func NormalizeNickname(raw string) (string, error) {
 	}
 	return nick, nil
 }
+
+// NormalizeAvatarURL validates an optional avatar URL (empty or http/https up to 500 chars).
+func NormalizeAvatarURL(raw string) (string, error) {
+	u := strings.TrimSpace(raw)
+	if u == "" {
+		return "", nil
+	}
+	if len(u) > 500 {
+		return "", ErrInvalidInput
+	}
+	if !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {
+		return "", ErrInvalidInput
+	}
+	return u, nil
+}
