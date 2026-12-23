@@ -1,18 +1,51 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { getLobby } from '../api/lobbyApi'
 import { AdminControls } from '../components/admin/AdminControls'
 import { LobbyLayout } from '../components/layout/LobbyLayout'
 import { LobbyPhaseContent } from '../components/phases/LobbyPhaseContent'
+import { useAuth } from '../contexts/authContextValue'
 import { useLobbySocket } from '../hooks/useLobbySocket'
 import { isLobbyAdmin } from '../lib/adminStorage'
 import { t } from '../lib/i18n'
-import type { Photo } from '../types/lobby'
+import type { LobbySnapshot, Photo } from '../types/lobby'
 
 export function LobbyPage() {
   const { id } = useParams<{ id: string }>()
-  const { snapshot, status, serverTimeOffsetMs, error } = useLobbySocket(id)
+  const { user } = useAuth()
+  const { snapshot: wsSnapshot, status, serverTimeOffsetMs, error } =
+    useLobbySocket(id)
+  const [archivedSnapshot, setArchivedSnapshot] =
+    useState<LobbySnapshot | null>(null)
   const [selectedPhotos, setSelectedPhotos] = useState<Photo[]>([])
-  const isAdmin = id ? isLobbyAdmin(id) : false
+
+  useEffect(() => {
+    if (!id || wsSnapshot) {
+      return
+    }
+    let cancelled = false
+    void getLobby(id)
+      .then((snap) => {
+        if (!cancelled) {
+          setArchivedSnapshot(snap)
+        }
+      })
+      .catch(() => {
+        // Live lobby WS handles active sessions; ignore if not found.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [id, wsSnapshot])
+
+  const snapshot = wsSnapshot ?? archivedSnapshot
+  const isHostOrSiteAdmin = Boolean(
+    user &&
+      user.status === 'active' &&
+      (user.role === 'admin' ||
+        (snapshot?.host_user_id && snapshot.host_user_id === user.id)),
+  )
+  const isAdmin = isHostOrSiteAdmin || (id ? isLobbyAdmin(id) : false)
   const isDrawing = snapshot?.phase === 'DRAWING'
 
   if (!id) {
@@ -30,8 +63,8 @@ export function LobbyPage() {
         lobbyId={id}
         isAdmin={isAdmin}
         snapshot={snapshot}
-        connectionStatus={status}
-        connectionError={error}
+        connectionStatus={wsSnapshot ? status : archivedSnapshot ? 'connected' : status}
+        connectionError={wsSnapshot ? error : archivedSnapshot ? null : error}
       >
         {isAdmin && snapshot ? (
           <AdminControls lobbyId={id} snapshot={snapshot} />

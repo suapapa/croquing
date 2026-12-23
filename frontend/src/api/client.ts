@@ -23,7 +23,8 @@ export async function apiRequest<T>(
   const { lobbyId, body, headers, ...rest } = options
   const requestHeaders = new Headers(headers)
 
-  if (body !== undefined) {
+  const isFormData = body instanceof FormData
+  if (body !== undefined && !isFormData) {
     requestHeaders.set('Content-Type', 'application/json')
   }
 
@@ -35,9 +36,15 @@ export async function apiRequest<T>(
   }
 
   const response = await fetch(`${getApiBase()}${path}`, {
+    credentials: 'include',
     ...rest,
     headers: requestHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body:
+      body === undefined
+        ? undefined
+        : isFormData
+          ? body
+          : JSON.stringify(body),
   })
 
   if (!response.ok) {

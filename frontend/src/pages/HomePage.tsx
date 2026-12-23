@@ -13,6 +13,8 @@ import { useAppName } from '../hooks/useAppName'
 import { useAppLogo } from '../hooks/useAppLogo'
 import { useAppLogoLink } from '../hooks/useAppLogoLink'
 import { LanguageSelector } from '../components/layout/LanguageSelector'
+import { UserMenu } from '../components/auth/UserMenu'
+import { useAuth } from '../contexts/authContextValue'
 
 const STEPS = [
   {
@@ -37,8 +39,10 @@ export function HomePage() {
   const appName = useAppName()
   const appLogo = useAppLogo()
   const appLogoLink = useAppLogoLink()
+  const { authenticated, loading: authLoading, oidcEnabled, devMode, isSuspended, login } = useAuth()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const authRequired = oidcEnabled || devMode
 
   async function handleCreateLobby() {
     setLoading(true)
@@ -59,10 +63,16 @@ export function HomePage() {
 
   return (
     <main className="home-page">
-      <div className="home-page__lang-selector">
+      <div className="home-page__lang-selector home-page__top-controls">
+        <UserMenu />
         <LanguageSelector />
       </div>
       <div className="home-page__shell">
+        {isSuspended ? (
+          <div className="auth-banner auth-banner--warning" role="alert">
+            {t('auth.suspendedBanner')}
+          </div>
+        ) : null}
         <section className="home-page__hero" aria-labelledby="home-title">
           <div className="home-page__brand-header">
             <a
@@ -77,22 +87,39 @@ export function HomePage() {
           </div>
           <p className="home-page__lead">{t('home.lead')}</p>
 
-          <button
-            type="button"
-            className="button button--primary button--large"
-            onClick={() => void handleCreateLobby()}
-            disabled={loading}
-            aria-busy={loading}
-          >
-            {loading ? (
-              <>
-                <IconSpinner className="button__spinner" />
-                {t('home.creatingLobby')}
-              </>
-            ) : (
-              t('home.createLobby')
-            )}
-          </button>
+          {authRequired && !authLoading && !authenticated ? (
+            <div className="home-page__auth-cta">
+              {oidcEnabled ? (
+                <button
+                  type="button"
+                  className="button button--primary button--large"
+                  onClick={() => login('/')}
+                >
+                  {t('auth.signInToCreate')}
+                </button>
+              ) : (
+                <p className="home-page__auth-hint">{t('auth.signInToCreate')}</p>
+              )}
+              <p className="home-page__guest-note">{t('auth.guestJoinNote')}</p>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="button button--primary button--large"
+              onClick={() => void handleCreateLobby()}
+              disabled={loading || isSuspended}
+              aria-busy={loading}
+            >
+              {loading ? (
+                <>
+                  <IconSpinner className="button__spinner" />
+                  {t('home.creatingLobby')}
+                </>
+              ) : (
+                t('home.createLobby')
+              )}
+            </button>
+          )}
 
           {error ? (
             <p className="home-page__error" role="alert">

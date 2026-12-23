@@ -629,14 +629,32 @@
           "title": "[FE] 인증 컨텍스트 & 헤더 로그인 UI",
           "description": "AuthContext(GET /api/me), credentials: include, 로그인/로그아웃·프로필 메뉴, suspended 안내",
           "deps": ["203"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "frontend/src/types/auth.ts",
+            "frontend/src/api/client.ts",
+            "frontend/src/api/authApi.ts",
+            "frontend/src/contexts/AuthContext.tsx",
+            "frontend/src/components/auth/UserMenu.tsx",
+            "frontend/src/App.tsx"
+          ],
+          "notes": "AuthProvider fetching /api/me with credentials: include, FormData support, UserMenu with OIDC + dev-login popover, and suspended account banner."
         },
         {
           "id": "302",
           "title": "[FE] 하이브리드 권한 UI 전환",
           "description": "비로그인 로비 생성 시 로그인 유도, host_user_id/role 기반 로비 호스트 제어권 판별",
           "deps": ["301", "205"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "frontend/src/types/lobby.ts",
+            "frontend/src/pages/HomePage.tsx",
+            "frontend/src/pages/LobbyPage.tsx",
+            "frontend/src/components/layout/LobbyLayout.tsx"
+          ],
+          "notes": "HomePage gates lobby creation on login with guest join note; LobbyPage checks host_user_id/site admin role with archived snapshot fallback."
         },
         {
           "id": "303",

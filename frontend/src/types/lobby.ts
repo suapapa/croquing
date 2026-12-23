@@ -19,6 +19,7 @@ export interface Photo {
 
 export interface LobbySnapshot {
   id: string
+  host_user_id?: string
   phase: LobbyPhase
   participant_count: number
   selected_count: number
@@ -33,10 +34,11 @@ export interface LobbySnapshot {
 export interface CreateLobbyResponse {
   id: string
   admin_token: string
+  host_user_id?: string
   join_url: string
 }
 
-export interface WsEnvelope {
+export interface WsEnvelope<T = unknown> {
   type: string
-  payload: LobbySnapshot
+  payload: T
 }

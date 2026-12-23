@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import type { LobbyPhase } from '../types/lobby'
+import { V2_TRANSLATIONS } from './i18nV2'
 
 export type Language = 'ko' | 'ja' | 'pl' | 'zh' | 'en'
 
@@ -774,7 +775,12 @@ export function t(
   params?: Record<string, string | number>,
 ): string {
   const lang = getCurrentLanguage()
-  const template = TRANSLATIONS[lang]?.[key] || TRANSLATIONS.en[key] || key
+  const template =
+    TRANSLATIONS[lang]?.[key] ||
+    V2_TRANSLATIONS[lang]?.[key] ||
+    TRANSLATIONS.en[key] ||
+    V2_TRANSLATIONS.en[key] ||
+    key
   if (!params) return template
   return Object.entries(params).reduce(
     (acc, [k, v]) => acc.replace(new RegExp(`{${k}}`, 'g'), String(v)),

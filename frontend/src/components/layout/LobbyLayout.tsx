@@ -7,6 +7,8 @@ import { CopyLobbyLinkButton } from '../lobby/CopyLobbyLinkButton'
 import { useAppName } from '../../hooks/useAppName'
 import { useAppLogo } from '../../hooks/useAppLogo'
 import { LanguageSelector } from './LanguageSelector'
+import { UserMenu } from '../auth/UserMenu'
+import { useAuth } from '../../contexts/authContextValue'
 
 interface LobbyLayoutProps {
   lobbyId: string
@@ -27,6 +29,7 @@ export function LobbyLayout({
 }: LobbyLayoutProps) {
   const appName = useAppName()
   const appLogo = useAppLogo()
+  const { isSuspended } = useAuth()
   const phaseMessage = snapshot ? getPhaseMessage(snapshot.phase) : null
   const isLive = connectionStatus === 'connected'
   const isDisconnected =
@@ -75,9 +78,19 @@ export function LobbyLayout({
             </span>
           ) : null}
           {snapshot ? <CopyLobbyLinkButton lobbyId={lobbyId} compact /> : null}
+          <UserMenu />
           <LanguageSelector />
         </div>
       </header>
+
+      {isSuspended ? (
+        <div
+          className="lobby-layout__banner lobby-layout__banner--warning"
+          role="alert"
+        >
+          {t('auth.suspendedBanner')}
+        </div>
+      ) : null}
 
       {isDisconnected ? (
         <div

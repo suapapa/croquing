@@ -95,8 +95,9 @@ export function useLobbySocket(
             return
           }
 
-          setSnapshot(envelope.payload)
-          setServerTimeOffsetMs(computeServerOffset(envelope.payload))
+          const snap = envelope.payload as LobbySnapshot
+          setSnapshot(snap)
+          setServerTimeOffsetMs(computeServerOffset(snap))
           setError(null)
         } catch {
           setError('Received invalid lobby update')

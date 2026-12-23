@@ -3,7 +3,7 @@
 > **자동 생성 문서** — 직접 수정하지 마세요.  
 > 소스: [`workitems.json`](workitems.json) · 갱신: `make progress`
 
-마지막 갱신: **2026-12-23 11:40 KST**
+마지막 갱신: **2026-12-23 11:43 KST**
 
 ## Phase A — 백엔드 (001-017)
 
@@ -329,12 +329,12 @@
 
 선행 조건: v2 백엔드 완료 (201-212)
 
-진행: **0 / 10** (0%)
+진행: **2 / 10** (20%)
 
 | Index | 상태 | 제목 | deps | 산출물 검증 |
 |-------|------|------|------|-------------|
-| **301** | ⬜ pending | [FE] 인증 컨텍스트 & 헤더 로그인 UI | 203 | — |
-| **302** | ⬜ pending | [FE] 하이브리드 권한 UI 전환 | 301, 205 | — |
+| **301** | ✅ done | [FE] 인증 컨텍스트 & 헤더 로그인 UI | 203 | ✓ |
+| **302** | ✅ done | [FE] 하이브리드 권한 UI 전환 | 301, 205 | ✓ |
 | **303** | ⬜ pending | [FE] 프로필 & 내 그림 히스토리 페이지 | 301, 204, 208 | — |
 | **304** | ⬜ pending | [FE] 관리자 회원관리 페이지 | 301, 204 | — |
 | **305** | ⬜ pending | [FE] 라운드 그림 업로드 UI | 302, 208 | — |
@@ -344,17 +344,33 @@
 | **309** | ⬜ pending | [FE] 5개 언어 i18n & 접근성 확장 | 303, 304, 308 | — |
 | **310** | ⬜ pending | [FE] v2 프론트엔드 빌드·UX 검증 | 309, 211 | — |
 
+### 완료 항목 상세
+
+#### 301 — [FE] 인증 컨텍스트 & 헤더 로그인 UI
+
+- 완료일: 2026-12-23
+- 산출물: frontend/src/types/auth.ts, frontend/src/api/client.ts, frontend/src/api/authApi.ts, frontend/src/contexts/AuthContext.tsx, frontend/src/components/auth/UserMenu.tsx, frontend/src/App.tsx
+- 메모: AuthProvider fetching /api/me with credentials: include, FormData support, UserMenu with OIDC + dev-login popover, and suspended account banner.
+
+#### 302 — [FE] 하이브리드 권한 UI 전환
+
+- 완료일: 2026-12-23
+- 산출물: frontend/src/types/lobby.ts, frontend/src/pages/HomePage.tsx, frontend/src/pages/LobbyPage.tsx, frontend/src/components/layout/LobbyLayout.tsx
+- 메모: HomePage gates lobby creation on login with guest join note; LobbyPage checks host_user_id/site admin role with archived snapshot fallback.
+
 ## 전체 요약
 
-- **전체:** 41 / 51 완료 (80%)
+- **전체:** 43 / 51 완료 (84%)
 - **Phase A — 백엔드 (001-017):** 17 / 17 (100%)
 - **Phase B — 프론트엔드 (101-112):** 12 / 12 (100%)
 - **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 12 / 12 (100%)
-- **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 0 / 10 (0%)
+- **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 2 / 10 (20%)
 
 ## 다음 작업 후보
 
-- **301** — [FE] 인증 컨텍스트 & 헤더 로그인 UI (`pending`)
+- **303** — [FE] 프로필 & 내 그림 히스토리 페이지 (`pending`)
+- **304** — [FE] 관리자 회원관리 페이지 (`pending`)
+- **305** — [FE] 라운드 그림 업로드 UI (`pending`)
 
 ## 진도 갱신 방법
 
