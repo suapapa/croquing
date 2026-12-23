@@ -593,7 +593,16 @@
           "title": "[BE] 배포·인프라 설정 업데이트",
           "description": "Nginx /auth/ 프록시 및 client_max_body_size, k8s PVC (/data) 및 OIDC Secret 템플릿, docker-compose.yml 로컬 환경",
           "deps": ["203", "207"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "deploy/k8s/nginx-sidecar.conf",
+            "deploy/k8s/app.yaml",
+            "deploy/k8s/secret.example.yaml",
+            "docker-compose.yml",
+            "frontend/vite.config.ts"
+          ],
+          "notes": "Added /auth/ proxy & 12m body limit to nginx sidecar and Vite proxy, k8s 10Gi RWO PVC (/data) with Recreate strategy, OIDC Secret keys, and local docker-compose volume + dev-auth env defaults."
         },
         {
           "id": "212",

@@ -3,7 +3,7 @@
 > **자동 생성 문서** — 직접 수정하지 마세요.  
 > 소스: [`workitems.json`](workitems.json) · 갱신: `make progress`
 
-마지막 갱신: **2026-12-23 11:37 KST**
+마지막 갱신: **2026-12-23 11:38 KST**
 
 ## Phase A — 백엔드 (001-017)
 
@@ -234,7 +234,7 @@
 
 선행 조건: v1 완료 (001-017, 101-112)
 
-진행: **10 / 12** (83%)
+진행: **11 / 12** (91%)
 
 | Index | 상태 | 제목 | deps | 산출물 검증 |
 |-------|------|------|------|-------------|
@@ -248,7 +248,7 @@
 | **208** | ✅ done | [BE] 라운드 그림 업로드·조회·삭제 API | 205, 206, 207 | ✓ |
 | **209** | ✅ done | [BE] 이모지 피드백 API | 208 | ✓ |
 | **210** | ✅ done | [BE] 그림·이모지 실시간 WS 이벤트 | 208, 209 | ✓ |
-| **211** | ⬜ pending | [BE] 배포·인프라 설정 업데이트 | 203, 207 | — |
+| **211** | ✅ done | [BE] 배포·인프라 설정 업데이트 | 203, 207 | ✓ |
 | **212** | ⬜ pending | [BE] v2 백엔드 통합 테스트 | 209, 210 | — |
 
 ### 완료 항목 상세
@@ -313,6 +313,12 @@
 - 산출물: internal/ws/message.go, internal/ws/sync.go, internal/ws/events_test.go, internal/http/drawing_handlers.go
 - 메모: BroadcastEvent on SnapshotSync emitting drawing_added, drawing_deleted, and reaction_updated envelopes to subscribed lobby clients.
 
+#### 211 — [BE] 배포·인프라 설정 업데이트
+
+- 완료일: 2026-12-23
+- 산출물: deploy/k8s/nginx-sidecar.conf, deploy/k8s/app.yaml, deploy/k8s/secret.example.yaml, docker-compose.yml, frontend/vite.config.ts
+- 메모: Added /auth/ proxy & 12m body limit to nginx sidecar and Vite proxy, k8s 10Gi RWO PVC (/data) with Recreate strategy, OIDC Secret keys, and local docker-compose volume + dev-auth env defaults.
+
 ## Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310)
 
 선행 조건: v2 백엔드 완료 (201-212)
@@ -334,15 +340,14 @@
 
 ## 전체 요약
 
-- **전체:** 39 / 51 완료 (76%)
+- **전체:** 40 / 51 완료 (78%)
 - **Phase A — 백엔드 (001-017):** 17 / 17 (100%)
 - **Phase B — 프론트엔드 (101-112):** 12 / 12 (100%)
-- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 10 / 12 (83%)
+- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 11 / 12 (91%)
 - **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 0 / 10 (0%)
 
 ## 다음 작업 후보
 
-- **211** — [BE] 배포·인프라 설정 업데이트 (`pending`)
 - **212** — [BE] v2 백엔드 통합 테스트 (`pending`)
 - **301** — [FE] 인증 컨텍스트 & 헤더 로그인 UI (`pending`)
 

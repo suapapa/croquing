@@ -30,8 +30,19 @@ data:
         listen 80;
         server_name localhost;
 
+        client_max_body_size 12m;
+
         root /usr/share/nginx/html;
         index index.html;
+
+        location /auth/ {
+            proxy_pass http://127.0.0.1:8080;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
 
         location /api/ {
             proxy_pass http://127.0.0.1:8080;
@@ -61,6 +72,19 @@ data:
         }
     }
 ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: croquing-data
+  labels:
+    app.kubernetes.io/name: croquing
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -69,6 +93,9 @@ metadata:
     app.kubernetes.io/name: croquing
 spec:
   replicas: 1
+  # Recreate prevents two pods from mounting the RWO SQLite/uploads PVC simultaneously.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: croquing
@@ -91,6 +118,9 @@ spec:
           emptyDir: {}
         - name: nginx-run
           emptyDir: {}
+        - name: app-data
+          persistentVolumeClaim:
+            claimName: croquing-data
       containers:
         - name: backend
           image: icn.vultrcr.com/homincr1/croquing-backend:latest
@@ -98,14 +128,55 @@ spec:
           ports:
             - name: backend-http
               containerPort: 8080
+          volumeMounts:
+            - name: app-data
+              mountPath: /data
           env:
             - name: PORT
               value: "8080"
+            - name: DATA_DIR
+              value: "/data"
+            - name: MAX_UPLOAD_MB
+              value: "10"
             - name: PIXABAY_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: croquing-backend
                   key: PIXABAY_API_KEY
+            - name: OIDC_ISSUER_URL
+              valueFrom:
+                secretKeyRef:
+                  name: croquing-backend
+                  key: OIDC_ISSUER_URL
+                  optional: true
+            - name: OIDC_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: croquing-backend
+                  key: OIDC_CLIENT_ID
+                  optional: true
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: croquing-backend
+                  key: OIDC_CLIENT_SECRET
+                  optional: true
+            - name: OIDC_REDIRECT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: croquing-backend
+                  key: OIDC_REDIRECT_URL
+                  optional: true
+            - name: OIDC_ADMIN_ROLE
+              value: "admin"
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: croquing-backend
+                  key: SESSION_SECRET
+                  optional: true
+            - name: COOKIE_SECURE
+              value: "true"
             # Same-origin via nginx sidecar; CORS is not used by the browser.
             - name: CORS_ORIGINS
               value: "*"
@@ -135,7 +206,7 @@ spec:
             readOnlyRootFilesystem: true
             runAsNonRoot: true
             runAsUser: 65534
-            runAsGroup: 65534
+            runAsGroup: 101
             capabilities:
               drop:
                 - ALL
