@@ -6,8 +6,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/suapapa/croquing/internal/auth"
 	"github.com/suapapa/croquing/internal/lobby"
 	"github.com/suapapa/croquing/internal/pixabay"
+	"github.com/suapapa/croquing/internal/user"
 	"github.com/suapapa/croquing/internal/ws"
 )
 
@@ -15,27 +17,60 @@ func init() {
 	gin.SetMode(gin.ReleaseMode)
 }
 
+type routerDeps struct {
+	store         lobby.Store
+	drawDuration  time.Duration
+	pixabayClient *pixabay.Client
+	wsHandler     *ws.Handler
+	lobbySync     *ws.SnapshotSync
+	corsOrigins   []string
+	appName       string
+	appLogo       string
+	appLogoLink   string
+	authService   *auth.Service
+	userStore     user.Store
+}
+
 func newRouter(store lobby.Store, drawDuration time.Duration, pixabayClient *pixabay.Client, wsHandler *ws.Handler, lobbySync *ws.SnapshotSync, corsOrigins []string, appName string, appLogo string, appLogoLink string) *gin.Engine {
+	return newRouterWithDeps(routerDeps{
+		store:         store,
+		drawDuration:  drawDuration,
+		pixabayClient: pixabayClient,
+		wsHandler:     wsHandler,
+		lobbySync:     lobbySync,
+		corsOrigins:   corsOrigins,
+		appName:       appName,
+		appLogo:       appLogo,
+		appLogoLink:   appLogoLink,
+	})
+}
+
+func newRouterWithDeps(deps routerDeps) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
 	r.Use(requestLogMiddleware())
-	r.Use(corsMiddleware(corsOrigins))
+	r.Use(corsMiddleware(deps.corsOrigins))
+	r.Use(optionalAuth(deps.authService, deps.userStore))
 
 	r.GET("/health", healthHandler)
 
+	authEnabled := deps.authService != nil && deps.authService.OIDCEnabled()
+	authDevMode := deps.authService != nil && deps.authService.DevModeEnabled()
+
 	api := r.Group("/api")
-	registerConfigRoutes(api, appName, appLogo, appLogoLink)
-	registerLobbyRoutes(api, store, drawDuration, lobbySync)
-	if pixabayClient != nil {
-		registerPixabayRoutes(api, store, pixabayClient)
+	registerConfigRoutes(api, deps.appName, deps.appLogo, deps.appLogoLink, authEnabled, authDevMode)
+	registerAuthRoutes(r, api, deps.authService, deps.userStore)
+	registerLobbyRoutes(api, deps.store, deps.drawDuration, deps.lobbySync)
+	if deps.pixabayClient != nil {
+		registerPixabayRoutes(api, deps.store, deps.pixabayClient)
 	}
 
-	if wsHandler != nil {
+	if deps.wsHandler != nil {
 		wsGroup := r.Group("/ws")
-		registerWSRoutes(wsGroup, wsHandler)
+		registerWSRoutes(wsGroup, deps.wsHandler)
 	}
 
-	if !registerStaticRoutes(r, "", appName, appLogo) {
+	if !registerStaticRoutes(r, "", deps.appName, deps.appLogo) {
 		r.NoRoute(func(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 		})

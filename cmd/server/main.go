@@ -6,7 +6,9 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"time"
 
+	"github.com/suapapa/croquing/internal/auth"
 	"github.com/suapapa/croquing/internal/config"
 	"github.com/suapapa/croquing/internal/db"
 	httpserver "github.com/suapapa/croquing/internal/http"
@@ -14,6 +16,7 @@ import (
 	"github.com/suapapa/croquing/internal/logging"
 	"github.com/suapapa/croquing/internal/pixabay"
 	"github.com/suapapa/croquing/internal/timer"
+	"github.com/suapapa/croquing/internal/user"
 	"github.com/suapapa/croquing/internal/ws"
 )
 
@@ -41,11 +44,54 @@ func main() {
 		}
 	}()
 
+	sessionTTL, err := time.ParseDuration(cfg.SessionTTL)
+	if err != nil {
+		slog.Error("invalid SESSION_TTL", "value", cfg.SessionTTL, "err", err)
+		os.Exit(1)
+	}
+
+	var oidcProvider auth.OIDCProvider
+	if cfg.OIDCIssuerURL != "" {
+		oidcCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		oidcProvider, err = auth.NewKeycloakOIDCProvider(oidcCtx, auth.OIDCConfig{
+			IssuerURL:    cfg.OIDCIssuerURL,
+			ClientID:     cfg.OIDCClientID,
+			ClientSecret: cfg.OIDCClientSecret,
+			RedirectURL:  cfg.OIDCRedirectURL,
+			AdminRole:    cfg.OIDCAdminRole,
+		})
+		cancel()
+		if err != nil {
+			slog.Error("failed to initialize keycloak oidc provider", "err", err)
+			os.Exit(1)
+		}
+	}
+
+	sessionStore := auth.NewSQLiteSessionStore(database)
+	authSvc, err := auth.NewService(sessionStore, oidcProvider, auth.ServiceConfig{
+		SessionSecret: cfg.SessionSecret,
+		SessionTTL:    sessionTTL,
+		CookieSecure:  cfg.CookieSecure,
+		DevMode:       cfg.AuthDevMode,
+	})
+	if err != nil {
+		slog.Error("failed to initialize auth service", "err", err)
+		os.Exit(1)
+	}
+
+	userStore := user.NewSQLiteStore(database)
 	store := lobby.NewMemoryStore()
 	pixabayClient := pixabay.NewClient(cfg.PixabayAPIKey)
 	lobbySync := ws.NewSnapshotSync(store)
 	scheduler := timer.NewScheduler(store, lobbySync, timer.DefaultTickInterval)
-	srv, err := httpserver.New(cfg, store, pixabayClient, lobbySync, scheduler)
+	srv, err := httpserver.New(
+		cfg,
+		store,
+		pixabayClient,
+		lobbySync,
+		scheduler,
+		httpserver.WithAuth(authSvc, userStore),
+	)
 	if err != nil {
 		slog.Error("server init failed", "err", err)
 		os.Exit(1)

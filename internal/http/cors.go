@@ -16,8 +16,9 @@ func corsMiddleware(origins []string) gin.HandlerFunc {
 		origin := c.GetHeader("Origin")
 		if origin != "" && isOriginAllowed(origin, allowed) {
 			c.Header("Access-Control-Allow-Origin", origin)
+			c.Header("Access-Control-Allow-Credentials", "true")
 			c.Header("Vary", "Origin")
-			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			c.Header("Access-Control-Allow-Headers", "Content-Type, "+lobby.AdminTokenHeader)
 			c.Header("Access-Control-Max-Age", "86400")
 		}

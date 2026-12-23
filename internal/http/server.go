@@ -12,10 +12,12 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/suapapa/croquing/internal/auth"
 	"github.com/suapapa/croquing/internal/config"
 	"github.com/suapapa/croquing/internal/lobby"
 	"github.com/suapapa/croquing/internal/pixabay"
 	"github.com/suapapa/croquing/internal/timer"
+	"github.com/suapapa/croquing/internal/user"
 	"github.com/suapapa/croquing/internal/ws"
 )
 
@@ -35,8 +37,19 @@ func (s *Server) LobbySync() *ws.SnapshotSync {
 	return s.lobbySync
 }
 
+// ServerOption configures optional v2 server dependencies.
+type ServerOption func(*routerDeps)
+
+// WithAuth wires the authentication service and user store into the server.
+func WithAuth(authSvc *auth.Service, userStore user.Store) ServerOption {
+	return func(d *routerDeps) {
+		d.authService = authSvc
+		d.userStore = userStore
+	}
+}
+
 // New builds a Server from configuration and dependencies.
-func New(cfg *config.Config, store lobby.Store, pixabayClient *pixabay.Client, lobbySync *ws.SnapshotSync, scheduler *timer.Scheduler) (*Server, error) {
+func New(cfg *config.Config, store lobby.Store, pixabayClient *pixabay.Client, lobbySync *ws.SnapshotSync, scheduler *timer.Scheduler, opts ...ServerOption) (*Server, error) {
 	drawDuration, err := time.ParseDuration(cfg.DrawDuration)
 	if err != nil {
 		return nil, fmt.Errorf("parse DRAW_DURATION: %w", err)
@@ -47,7 +60,24 @@ func New(cfg *config.Config, store lobby.Store, pixabayClient *pixabay.Client, l
 		wsHandler = ws.NewHandler(lobbySync, originAllowed(cfg.CORSOrigins))
 	}
 
-	router := newRouter(store, drawDuration, pixabayClient, wsHandler, lobbySync, cfg.CORSOrigins, cfg.AppName, cfg.AppLogo, cfg.AppLogoLink)
+	deps := routerDeps{
+		store:         store,
+		drawDuration:  drawDuration,
+		pixabayClient: pixabayClient,
+		wsHandler:     wsHandler,
+		lobbySync:     lobbySync,
+		corsOrigins:   cfg.CORSOrigins,
+		appName:       cfg.AppName,
+		appLogo:       cfg.AppLogo,
+		appLogoLink:   cfg.AppLogoLink,
+	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&deps)
+		}
+	}
+
+	router := newRouterWithDeps(deps)
 
 	return &Server{
 		cfg:       cfg,

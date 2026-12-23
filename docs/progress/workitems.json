@@ -465,7 +465,19 @@
           "title": "[BE] 인증 라우트 & 미들웨어",
           "description": "/auth/login, /auth/callback, /auth/logout, GET /api/me, OptionalAuth/RequireAuth/RequireAdmin 미들웨어",
           "deps": ["202"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "internal/user/model.go",
+            "internal/user/store.go",
+            "internal/http/auth_middleware.go",
+            "internal/http/auth_handlers.go",
+            "internal/http/auth_handlers_test.go",
+            "internal/http/cors.go",
+            "internal/http/router.go",
+            "internal/http/server.go"
+          ],
+          "notes": "Auth routes (/auth/login, /auth/callback, /auth/logout, /auth/dev-login, GET /api/me), optional/required/admin middleware, CORS credentials support, and unit tests."
         },
         {
           "id": "204",
