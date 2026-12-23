@@ -3,7 +3,7 @@
 > **자동 생성 문서** — 직접 수정하지 마세요.  
 > 소스: [`workitems.json`](workitems.json) · 갱신: `make progress`
 
-마지막 갱신: **2026-12-23 11:33 KST**
+마지막 갱신: **2026-12-23 11:34 KST**
 
 ## Phase A — 백엔드 (001-017)
 
@@ -234,7 +234,7 @@
 
 선행 조건: v1 완료 (001-017, 101-112)
 
-진행: **6 / 12** (50%)
+진행: **7 / 12** (58%)
 
 | Index | 상태 | 제목 | deps | 산출물 검증 |
 |-------|------|------|------|-------------|
@@ -244,7 +244,7 @@
 | **204** | ✅ done | [BE] 회원 도메인·프로필·회원관리 API | 201, 203 | ✓ |
 | **205** | ✅ done | [BE] 하이브리드 로비 권한 통합 | 204 | ✓ |
 | **206** | ✅ done | [BE] 세션·라운드 아카이브 영속화 | 201, 205 | ✓ |
-| **207** | ⬜ pending | [BE] 파일 스토리지 & 이미지 파이프라인 | 201 | — |
+| **207** | ✅ done | [BE] 파일 스토리지 & 이미지 파이프라인 | 201 | ✓ |
 | **208** | ⬜ pending | [BE] 라운드 그림 업로드·조회·삭제 API | 205, 206, 207 | — |
 | **209** | ⬜ pending | [BE] 이모지 피드백 API | 208 | — |
 | **210** | ⬜ pending | [BE] 그림·이모지 실시간 WS 이벤트 | 208, 209 | — |
@@ -289,6 +289,12 @@
 - 산출물: internal/archive/store.go, internal/archive/store_test.go, internal/http/lobby_handlers.go, internal/http/server.go, cmd/server/main.go
 - 메모: SQLite archive store for lobby metadata and shuffled round references, automatically synced on lobby transitions with archived GET /api/lobbies/:id fallback.
 
+#### 207 — [BE] 파일 스토리지 & 이미지 파이프라인
+
+- 완료일: 2026-12-23
+- 산출물: internal/storage/blob.go, internal/storage/image.go, internal/storage/storage_test.go
+- 메모: BlobStore interface + atomic LocalDiskStore with path traversal guards; ProcessDrawingImage validates JPEG/PNG/WebP magic bytes, enforces size/pixel limits, applies EXIF orientation, strips metadata, and generates 640px thumbnails.
+
 ## Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310)
 
 선행 조건: v2 백엔드 완료 (201-212)
@@ -310,15 +316,16 @@
 
 ## 전체 요약
 
-- **전체:** 35 / 51 완료 (68%)
+- **전체:** 36 / 51 완료 (70%)
 - **Phase A — 백엔드 (001-017):** 17 / 17 (100%)
 - **Phase B — 프론트엔드 (101-112):** 12 / 12 (100%)
-- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 6 / 12 (50%)
+- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 7 / 12 (58%)
 - **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 0 / 10 (0%)
 
 ## 다음 작업 후보
 
-- **207** — [BE] 파일 스토리지 & 이미지 파이프라인 (`pending`)
+- **208** — [BE] 라운드 그림 업로드·조회·삭제 API (`pending`)
+- **211** — [BE] 배포·인프라 설정 업데이트 (`pending`)
 - **301** — [FE] 인증 컨텍스트 & 헤더 로그인 UI (`pending`)
 
 ## 진도 갱신 방법

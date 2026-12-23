@@ -532,7 +532,14 @@
           "title": "[BE] 파일 스토리지 & 이미지 파이프라인",
           "description": "BlobStore + LocalDiskStore, MIME/magic-byte 검증, 10MB 제한, EXIF 회전 보정 및 썸네일 생성",
           "deps": ["201"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "internal/storage/blob.go",
+            "internal/storage/image.go",
+            "internal/storage/storage_test.go"
+          ],
+          "notes": "BlobStore interface + atomic LocalDiskStore with path traversal guards; ProcessDrawingImage validates JPEG/PNG/WebP magic bytes, enforces size/pixel limits, applies EXIF orientation, strips metadata, and generates 640px thumbnails."
         },
         {
           "id": "208",
