@@ -1,14 +1,17 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"log/slog"
 	"os"
+	"path/filepath"
 
 	"github.com/suapapa/croquing/internal/config"
+	"github.com/suapapa/croquing/internal/db"
 	httpserver "github.com/suapapa/croquing/internal/http"
-	"github.com/suapapa/croquing/internal/logging"
 	"github.com/suapapa/croquing/internal/lobby"
+	"github.com/suapapa/croquing/internal/logging"
 	"github.com/suapapa/croquing/internal/pixabay"
 	"github.com/suapapa/croquing/internal/timer"
 	"github.com/suapapa/croquing/internal/ws"
@@ -25,6 +28,18 @@ func main() {
 		slog.Error("failed to load config", "err", err)
 		os.Exit(1)
 	}
+
+	dbPath := filepath.Join(cfg.DataDir, "croquing.db")
+	database, err := db.Open(context.Background(), dbPath)
+	if err != nil {
+		slog.Error("failed to open database", "path", dbPath, "err", err)
+		os.Exit(1)
+	}
+	defer func() {
+		if err := database.Close(); err != nil {
+			slog.Warn("failed to close database", "err", err)
+		}
+	}()
 
 	store := lobby.NewMemoryStore()
 	pixabayClient := pixabay.NewClient(cfg.PixabayAPIKey)

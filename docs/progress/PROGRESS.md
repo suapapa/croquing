@@ -3,7 +3,7 @@
 > **자동 생성 문서** — 직접 수정하지 마세요.  
 > 소스: [`workitems.json`](workitems.json) · 갱신: `make progress`
 
-마지막 갱신: **2026-12-23 11:21 KST**
+마지막 갱신: **2026-12-23 11:25 KST**
 
 ## Phase A — 백엔드 (001-017)
 
@@ -234,11 +234,11 @@
 
 선행 조건: v1 완료 (001-017, 101-112)
 
-진행: **0 / 12** (0%)
+진행: **1 / 12** (8%)
 
 | Index | 상태 | 제목 | deps | 산출물 검증 |
 |-------|------|------|------|-------------|
-| **201** | ⬜ pending | [BE] SQLite DB 연결·마이그레이션 | 017 | — |
+| **201** | ✅ done | [BE] SQLite DB 연결·마이그레이션 | 017 | ✓ |
 | **202** | ⬜ pending | [BE] Keycloak OIDC & 세션 관리 | 201 | — |
 | **203** | ⬜ pending | [BE] 인증 라우트 & 미들웨어 | 202 | — |
 | **204** | ⬜ pending | [BE] 회원 도메인·프로필·회원관리 API | 201, 203 | — |
@@ -250,6 +250,14 @@
 | **210** | ⬜ pending | [BE] 그림·이모지 실시간 WS 이벤트 | 208, 209 | — |
 | **211** | ⬜ pending | [BE] 배포·인프라 설정 업데이트 | 203, 207 | — |
 | **212** | ⬜ pending | [BE] v2 백엔드 통합 테스트 | 209, 210 | — |
+
+### 완료 항목 상세
+
+#### 201 — [BE] SQLite DB 연결·마이그레이션
+
+- 완료일: 2026-12-23
+- 산출물: internal/db/db.go, internal/db/migrations.go, internal/db/db_test.go, internal/config/config.go, cmd/server/main.go
+- 메모: modernc.org/sqlite pure-Go SQLite driver (WAL, FK ON, busy_timeout). v2 initial schema migration verified with unit tests.
 
 ## Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310)
 
@@ -272,15 +280,16 @@
 
 ## 전체 요약
 
-- **전체:** 29 / 51 완료 (56%)
+- **전체:** 30 / 51 완료 (58%)
 - **Phase A — 백엔드 (001-017):** 17 / 17 (100%)
 - **Phase B — 프론트엔드 (101-112):** 12 / 12 (100%)
-- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 0 / 12 (0%)
+- **Phase C — v2 백엔드 (인증·회원·그림공유·이모지) (201-212):** 1 / 12 (8%)
 - **Phase D — v2 프론트엔드 (로그인·회원·그림공유·이모지 UI) (301-310):** 0 / 10 (0%)
 
 ## 다음 작업 후보
 
-- **201** — [BE] SQLite DB 연결·마이그레이션 (`pending`)
+- **202** — [BE] Keycloak OIDC & 세션 관리 (`pending`)
+- **207** — [BE] 파일 스토리지 & 이미지 파이프라인 (`pending`)
 
 ## 진도 갱신 방법
 

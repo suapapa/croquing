@@ -433,7 +433,16 @@
           "title": "[BE] SQLite DB 연결·마이그레이션",
           "description": "modernc.org/sqlite 도입, DATA_DIR 설정, WAL/FK 설정, v2 전체 스키마 마이그레이션 (internal/db)",
           "deps": ["017"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "internal/db/db.go",
+            "internal/db/migrations.go",
+            "internal/db/db_test.go",
+            "internal/config/config.go",
+            "cmd/server/main.go"
+          ],
+          "notes": "modernc.org/sqlite pure-Go SQLite driver (WAL, FK ON, busy_timeout). v2 initial schema migration verified with unit tests."
         },
         {
           "id": "202",
