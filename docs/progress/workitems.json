@@ -546,7 +546,17 @@
           "title": "[BE] 라운드 그림 업로드·조회·삭제 API",
           "description": "DrawingStore, 라운드 업로드(교체 지원)·목록·갤러리·이미지/썸네일 서빙·삭제·내 그림 히스토리(GET /api/me/drawings)",
           "deps": ["205", "206", "207"],
-          "status": "pending"
+          "status": "done",
+          "completed_at": "2026-12-23",
+          "artifacts": [
+            "internal/drawing/model.go",
+            "internal/drawing/store.go",
+            "internal/drawing/store_test.go",
+            "internal/http/drawing_handlers.go",
+            "internal/http/drawing_handlers_test.go",
+            "cmd/server/main.go"
+          ],
+          "notes": "SQLite DrawingStore with per-round upsert replacement, multipart upload/gallery/image/thumb/delete/my-drawings endpoints, phase-gated uploads, and revealed-round masking."
         },
         {
           "id": "209",

@@ -12,10 +12,12 @@ import (
 	"github.com/suapapa/croquing/internal/auth"
 	"github.com/suapapa/croquing/internal/config"
 	"github.com/suapapa/croquing/internal/db"
+	"github.com/suapapa/croquing/internal/drawing"
 	httpserver "github.com/suapapa/croquing/internal/http"
 	"github.com/suapapa/croquing/internal/lobby"
 	"github.com/suapapa/croquing/internal/logging"
 	"github.com/suapapa/croquing/internal/pixabay"
+	"github.com/suapapa/croquing/internal/storage"
 	"github.com/suapapa/croquing/internal/timer"
 	"github.com/suapapa/croquing/internal/user"
 	"github.com/suapapa/croquing/internal/ws"
@@ -80,8 +82,16 @@ func main() {
 		os.Exit(1)
 	}
 
+	uploadsDir := filepath.Join(cfg.DataDir, "uploads")
+	blobStore, err := storage.NewLocalDiskStore(uploadsDir)
+	if err != nil {
+		slog.Error("failed to initialize blob storage", "dir", uploadsDir, "err", err)
+		os.Exit(1)
+	}
+
 	userStore := user.NewSQLiteStore(database)
 	archiveStore := archive.NewSQLiteStore(database)
+	drawingStore := drawing.NewSQLiteStore(database)
 	store := lobby.NewMemoryStore()
 	pixabayClient := pixabay.NewClient(cfg.PixabayAPIKey)
 	lobbySync := ws.NewSnapshotSync(store)
@@ -94,6 +104,7 @@ func main() {
 		scheduler,
 		httpserver.WithAuth(authSvc, userStore),
 		httpserver.WithArchive(archiveStore),
+		httpserver.WithDrawings(drawingStore, blobStore, int64(cfg.MaxUploadMB)<<20),
 	)
 	if err != nil {
 		slog.Error("server init failed", "err", err)

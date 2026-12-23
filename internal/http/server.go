@@ -15,8 +15,10 @@ import (
 	"github.com/suapapa/croquing/internal/archive"
 	"github.com/suapapa/croquing/internal/auth"
 	"github.com/suapapa/croquing/internal/config"
+	"github.com/suapapa/croquing/internal/drawing"
 	"github.com/suapapa/croquing/internal/lobby"
 	"github.com/suapapa/croquing/internal/pixabay"
+	"github.com/suapapa/croquing/internal/storage"
 	"github.com/suapapa/croquing/internal/timer"
 	"github.com/suapapa/croquing/internal/user"
 	"github.com/suapapa/croquing/internal/ws"
@@ -53,6 +55,15 @@ func WithAuth(authSvc *auth.Service, userStore user.Store) ServerOption {
 func WithArchive(archiveStore archive.Store) ServerOption {
 	return func(d *routerDeps) {
 		d.archiveStore = archiveStore
+	}
+}
+
+// WithDrawings wires drawing persistence and blob storage into the server.
+func WithDrawings(drawingStore drawing.Store, blobStore storage.BlobStore, maxUploadBytes int64) ServerOption {
+	return func(d *routerDeps) {
+		d.drawingStore = drawingStore
+		d.blobStore = blobStore
+		d.maxUploadBytes = maxUploadBytes
 	}
 }
 

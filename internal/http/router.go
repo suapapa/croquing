@@ -8,8 +8,10 @@ import (
 
 	"github.com/suapapa/croquing/internal/archive"
 	"github.com/suapapa/croquing/internal/auth"
+	"github.com/suapapa/croquing/internal/drawing"
 	"github.com/suapapa/croquing/internal/lobby"
 	"github.com/suapapa/croquing/internal/pixabay"
+	"github.com/suapapa/croquing/internal/storage"
 	"github.com/suapapa/croquing/internal/user"
 	"github.com/suapapa/croquing/internal/ws"
 )
@@ -28,9 +30,12 @@ type routerDeps struct {
 	appName       string
 	appLogo       string
 	appLogoLink   string
-	authService   *auth.Service
-	userStore     user.Store
-	archiveStore  archive.Store
+	authService    *auth.Service
+	userStore      user.Store
+	archiveStore   archive.Store
+	drawingStore   drawing.Store
+	blobStore      storage.BlobStore
+	maxUploadBytes int64
 }
 
 func newRouter(store lobby.Store, drawDuration time.Duration, pixabayClient *pixabay.Client, wsHandler *ws.Handler, lobbySync *ws.SnapshotSync, corsOrigins []string, appName string, appLogo string, appLogoLink string) *gin.Engine {
@@ -64,6 +69,7 @@ func newRouterWithDeps(deps routerDeps) *gin.Engine {
 	registerAuthRoutes(r, api, deps.authService, deps.userStore)
 	registerUserRoutes(api, deps.userStore)
 	registerLobbyRoutes(api, deps.store, deps.archiveStore, deps.drawDuration, deps.lobbySync, deps.authService != nil)
+	registerDrawingRoutes(api, deps.store, deps.archiveStore, deps.drawingStore, deps.blobStore, deps.maxUploadBytes)
 	if deps.pixabayClient != nil {
 		registerPixabayRoutes(api, deps.store, deps.pixabayClient)
 	}
