@@ -64,34 +64,51 @@ export function AdminControls({ lobbyId, snapshot }: AdminControlsProps) {
         </button>
       ) : null}
 
-      {snapshot.phase === 'BETWEEN_ROUNDS' ? (
-        <div className="admin-controls__row">
-          <button
-            type="button"
-            className="button button--primary"
-            disabled={loadingAction !== null}
-            onClick={() =>
-              void runAction('next', () => nextLobbyRound(lobbyId))
-            }
-          >
-            {loadingAction === 'next'
-              ? t('admin.loading')
-              : t('admin.nextPhoto')}
-          </button>
-          <button
-            type="button"
-            className="button button--secondary"
-            disabled={loadingAction !== null}
-            onClick={() =>
-              void runAction('finish', () => finishLobbySession(lobbyId))
-            }
-          >
-            {loadingAction === 'finish'
-              ? t('admin.ending')
-              : t('admin.endSession')}
-          </button>
-        </div>
-      ) : null}
+      {snapshot.phase === 'BETWEEN_ROUNDS' ? (() => {
+        const isLastRound =
+          snapshot.total_rounds > 0 &&
+          snapshot.current_round >= snapshot.total_rounds
+        return (
+          <div className="admin-controls__row">
+            {!isLastRound ? (
+              <button
+                type="button"
+                className="button button--primary"
+                disabled={loadingAction !== null}
+                onClick={() =>
+                  void runAction('next', () => nextLobbyRound(lobbyId))
+                }
+              >
+                {loadingAction === 'next'
+                  ? t('admin.loading')
+                  : t('admin.nextPhoto')}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={`button ${
+                isLastRound ? 'button--primary' : 'button--secondary'
+              }`}
+              disabled={loadingAction !== null}
+              onClick={() => {
+                const remaining = snapshot.total_rounds - snapshot.current_round
+                if (
+                  snapshot.total_rounds > 0 &&
+                  remaining > 0 &&
+                  !window.confirm(t('admin.confirmEndSession', { remaining }))
+                ) {
+                  return
+                }
+                void runAction('finish', () => finishLobbySession(lobbyId))
+              }}
+            >
+              {loadingAction === 'finish'
+                ? t('admin.ending')
+                : t('admin.endSession')}
+            </button>
+          </div>
+        )
+      })() : null}
     </section>
   )
 }

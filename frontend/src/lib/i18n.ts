@@ -107,6 +107,8 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'admin.nextPhoto': 'Next photo',
     'admin.loading': 'Loading…',
     'admin.endSession': 'End session',
+    'admin.confirmEndSession':
+      '{remaining} round(s) remaining. Are you sure you want to end the session now?',
     'admin.ending': 'Ending…',
     'admin.actionFailed': 'Action failed',
 
@@ -255,6 +257,8 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'admin.nextPhoto': '다음 사진',
     'admin.loading': '불러오는 중…',
     'admin.endSession': '세션 종료',
+    'admin.confirmEndSession':
+      '아직 {remaining}라운드가 남아 있어요. 지금 세션을 종료할까요?',
     'admin.ending': '종료 중…',
     'admin.actionFailed': '작업에 실패했습니다',
 
@@ -404,6 +408,8 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'admin.nextPhoto': '次の写真',
     'admin.loading': '読み込み中…',
     'admin.endSession': 'セッション終了',
+    'admin.confirmEndSession':
+      'まだ {remaining} ラウンド残っています。今すぐセッションを終了しますか？',
     'admin.ending': '終了中…',
     'admin.actionFailed': '処理失敗',
 
@@ -555,6 +561,8 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'admin.nextPhoto': 'Następne zdjęcie',
     'admin.loading': 'Ładowanie…',
     'admin.endSession': 'Zakończ sesję',
+    'admin.confirmEndSession':
+      'Pozostało jeszcze rund: {remaining}. Czy na pewno chcesz teraz zakończyć sesję?',
     'admin.ending': 'Kończenie…',
     'admin.actionFailed': 'Akcja nie powiodła się',
 
@@ -703,6 +711,8 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'admin.nextPhoto': '下一张',
     'admin.loading': '加载中…',
     'admin.endSession': '结束会话',
+    'admin.confirmEndSession':
+      '还剩 {remaining} 个回合。确定要现在结束会话吗？',
     'admin.ending': '结束中…',
     'admin.actionFailed': '操作失败',
 
