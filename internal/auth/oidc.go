@@ -41,6 +41,7 @@ type OIDCConfig struct {
 type KeycloakOIDCProvider struct {
 	oauth2Config       oauth2.Config
 	verifier           *oidc.IDTokenVerifier
+	accessTokenVerify  *oidc.IDTokenVerifier
 	clientID           string
 	adminRole          string
 	endSessionEndpoint string
@@ -71,6 +72,7 @@ func NewKeycloakOIDCProvider(ctx context.Context, cfg OIDCConfig) (*KeycloakOIDC
 			Scopes:       []string{oidc.ScopeOpenID, "profile", "email"},
 		},
 		verifier:           provider.Verifier(&oidc.Config{ClientID: cfg.ClientID}),
+		accessTokenVerify:  provider.Verifier(&oidc.Config{SkipClientIDCheck: true}),
 		clientID:           cfg.ClientID,
 		adminRole:          cfg.AdminRole,
 		endSessionEndpoint: discovery.EndSessionEndpoint,
@@ -121,7 +123,18 @@ func (p *KeycloakOIDCProvider) Exchange(ctx context.Context, code, pkceVerifier 
 		return Identity{}, fmt.Errorf("parse id_token claims: %w", err)
 	}
 
-	return identityFromKeycloakClaims(claims, p.clientID, p.adminRole, rawIDToken), nil
+	identity := identityFromKeycloakClaims(claims, p.clientID, p.adminRole, rawIDToken)
+	// Keycloak includes realm_access/resource_access roles in the access token by default
+	// and often omits them from the ID token unless the mapper is customized.
+	if !identity.IsAdmin && token.AccessToken != "" && p.accessTokenVerify != nil {
+		if accessToken, err := p.accessTokenVerify.Verify(ctx, token.AccessToken); err == nil {
+			var accessClaims keycloakClaims
+			if err := accessToken.Claims(&accessClaims); err == nil {
+				identity.IsAdmin = hasAdminRole(accessClaims, p.clientID, p.adminRole)
+			}
+		}
+	}
+	return identity, nil
 }
 
 // EndSessionURL builds the RP-initiated logout URL if supported by the discovery document.
