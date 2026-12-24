@@ -35,7 +35,32 @@ export function PixabaySearchPanel({
 }: PixabaySearchProps) {
   const [query, setQuery] = useState('figure drawing reference')
   const [order, setOrder] = useState<'popular' | 'latest'>('popular')
+  const [orderMenuOpen, setOrderMenuOpen] = useState(false)
+  const orderMenuRef = useRef<HTMLDivElement>(null)
   const [page, setPage] = useState(1)
+
+  useEffect(() => {
+    if (!orderMenuOpen) return
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        orderMenuRef.current &&
+        !orderMenuRef.current.contains(event.target as Node)
+      ) {
+        setOrderMenuOpen(false)
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOrderMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [orderMenuOpen])
   const [hits, setHits] = useState<PixabaySearchHit[]>([])
   const [totalPages, setTotalPages] = useState(1)
   const [loading, setLoading] = useState(false)
@@ -177,18 +202,75 @@ export function PixabaySearchPanel({
             />
           </label>
 
-          <label className="pixabay-search__field pixabay-search__field--compact">
-            <span className="pixabay-search__label">{t('search.sort')}</span>
-            <select
-              value={order}
-              onChange={(event) =>
-                setOrder(event.target.value as 'popular' | 'latest')
-              }
-            >
-              <option value="popular">{t('search.sortPopular')}</option>
-              <option value="latest">{t('search.sortLatest')}</option>
-            </select>
-          </label>
+          <div className="pixabay-search__field pixabay-search__field--compact">
+            <span className="pixabay-search__label" id="pixabay-sort-label">
+              {t('search.sort')}
+            </span>
+            <div className="sort-dropdown" ref={orderMenuRef}>
+              <button
+                type="button"
+                className="sort-dropdown__trigger"
+                aria-haspopup="listbox"
+                aria-expanded={orderMenuOpen}
+                aria-labelledby="pixabay-sort-label pixabay-sort-value"
+                onClick={() => setOrderMenuOpen((prev) => !prev)}
+              >
+                <span id="pixabay-sort-value" className="sort-dropdown__label">
+                  {order === 'popular'
+                    ? t('search.sortPopular')
+                    : t('search.sortLatest')}
+                </span>
+                <svg
+                  className={`sort-dropdown__chevron${
+                    orderMenuOpen ? ' sort-dropdown__chevron--open' : ''
+                  }`}
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              {orderMenuOpen ? (
+                <ul
+                  className="sort-dropdown__menu"
+                  role="listbox"
+                  aria-labelledby="pixabay-sort-label"
+                >
+                  {(['popular', 'latest'] as const).map((option) => (
+                    <li
+                      key={option}
+                      role="option"
+                      aria-selected={order === option}
+                    >
+                      <button
+                        type="button"
+                        className={`sort-dropdown__option${
+                          order === option
+                            ? ' sort-dropdown__option--active'
+                            : ''
+                        }`}
+                        onClick={() => {
+                          setOrder(option)
+                          setOrderMenuOpen(false)
+                        }}
+                      >
+                        {option === 'popular'
+                          ? t('search.sortPopular')
+                          : t('search.sortLatest')}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          </div>
 
           <button
             type="submit"

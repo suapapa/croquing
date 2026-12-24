@@ -5,24 +5,11 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8080:8080"
+    env_file:
+      - .env
     environment:
-      PIXABAY_API_KEY: ${PIXABAY_API_KEY:?Set PIXABAY_API_KEY in .env or the shell}
       PORT: "8080"
       DATA_DIR: /data
-      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-10}
-      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
-      DRAW_DURATION: ${DRAW_DURATION:-5m}
-      APP_NAME: ${APP_NAME:-}
-      APP_LOGO: ${APP_LOGO:-}
-      APP_LOGO_LINK: ${APP_LOGO_LINK:-https://homin.dev}
-      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-}
-      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
-      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
-      OIDC_REDIRECT_URL: ${OIDC_REDIRECT_URL:-http://localhost:5173/auth/callback}
-      OIDC_ADMIN_ROLE: ${OIDC_ADMIN_ROLE:-admin}
-      SESSION_SECRET: ${SESSION_SECRET:-dev-local-session-secret-change-me}
-      COOKIE_SECURE: ${COOKIE_SECURE:-false}
-      AUTH_DEV_MODE: ${AUTH_DEV_MODE:-true}
     volumes:
       - backend_data:/data
     restart: unless-stopped
