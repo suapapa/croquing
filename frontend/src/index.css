@@ -215,6 +215,7 @@ select {
   border-radius: 999px;
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -519,6 +520,10 @@ select {
 .lobby-layout__badge--admin {
   color: var(--color-accent);
   border-color: rgb(194 65 12 / 25%);
+}
+
+.lobby-layout__badge--spectator {
+  color: var(--color-muted);
 }
 
 .lobby-layout__connection {
@@ -996,32 +1001,6 @@ select {
 .between-panel__card,
 .finished-panel__card {
   text-align: center;
-}
-
-.finished-panel__download {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--touch-min);
-  margin-top: var(--space-6);
-  padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-md);
-  background: var(--color-accent);
-  color: #fff;
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    background var(--transition-fast),
-    transform var(--transition-fast);
-}
-
-.finished-panel__download:hover {
-  background: var(--color-accent-hover);
-}
-
-.finished-panel__download:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
 }
 
 .ready-panel__count {
@@ -2377,7 +2356,7 @@ select {
 
 .my-drawings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
   gap: var(--space-5);
 }
 
@@ -2446,6 +2425,16 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+}
+
+.my-drawing-card__actions .button {
+  padding: 0 var(--space-4);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.my-drawing-card__actions .button--danger-text {
+  padding: 0 var(--space-3);
 }
 
 .button--danger-text {
@@ -2919,6 +2908,13 @@ select {
   justify-content: space-between;
   gap: var(--space-4);
   flex-wrap: wrap;
+}
+
+.gallery-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .gallery-rounds-list {

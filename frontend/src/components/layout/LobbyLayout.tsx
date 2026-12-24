@@ -29,8 +29,24 @@ export function LobbyLayout({
 }: LobbyLayoutProps) {
   const appName = useAppName()
   const appLogo = useAppLogo()
-  const { isSuspended } = useAuth()
-  const phaseMessage = snapshot ? getPhaseMessage(snapshot.phase) : null
+  const { authenticated, isSuspended } = useAuth()
+  const roleBadge = isAdmin
+    ? 'admin'
+    : authenticated
+      ? 'participant'
+      : 'spectator'
+  const isLastRoundBreak =
+    snapshot?.phase === 'BETWEEN_ROUNDS' &&
+    snapshot.total_rounds > 0 &&
+    snapshot.current_round >= snapshot.total_rounds
+  const phaseMessage = snapshot
+    ? isLastRoundBreak
+      ? {
+          title: t('break.lastRoundTitle'),
+          description: t('break.lastRoundDesc'),
+        }
+      : getPhaseMessage(snapshot.phase)
+    : null
   const isLive = connectionStatus === 'connected'
   const isDisconnected =
     connectionStatus === 'disconnected' || connectionStatus === 'reconnecting'
@@ -39,20 +55,12 @@ export function LobbyLayout({
     <div className="lobby-layout">
       <header className="lobby-layout__header">
         <div className="lobby-layout__brand-row">
-          <div className="lobby-layout__brand">
+          <Link to="/" className="lobby-layout__brand lobby-layout__brand-name">
             <img src={appLogo} alt="" className="lobby-layout__logo-img" />
-            {appName.trim() && (
-              <Link to="/" className="lobby-layout__brand-name">
-                <span>{appName}</span>
-              </Link>
-            )}
-          </div>
-          <span
-            className={`lobby-layout__badge lobby-layout__badge--${
-              isAdmin ? 'admin' : 'participant'
-            }`}
-          >
-            {isAdmin ? t('lobby.badge.admin') : t('lobby.badge.participant')}
+            {appName.trim() && <span>{appName}</span>}
+          </Link>
+          <span className={`lobby-layout__badge lobby-layout__badge--${roleBadge}`}>
+            {t(`lobby.badge.${roleBadge}`)}
           </span>
         </div>
 

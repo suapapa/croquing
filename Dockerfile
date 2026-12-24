@@ -22,6 +22,8 @@ WORKDIR /app
 
 COPY --from=builder /croquing .
 
+RUN mkdir -p /data && chown nobody:nobody /data
+
 EXPOSE 8080
 
 USER nobody:nobody

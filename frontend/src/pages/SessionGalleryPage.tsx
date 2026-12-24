@@ -97,9 +97,20 @@ export function SessionGalleryPage() {
             <p>{t('gallery.pageLead')}</p>
           </div>
           {id ? (
-            <Link to={`/lobby/${id}`} className="button button--secondary">
-              {t('gallery.backToLobby')}
-            </Link>
+            <div className="gallery-page__actions">
+              {gallery?.phase === 'FINISHED' && gallery.rounds.length > 0 ? (
+                <a
+                  className="button button--primary"
+                  href={`/api/lobbies/${encodeURIComponent(id)}/photos/download`}
+                  download
+                >
+                  {t('break.downloadPhotos')}
+                </a>
+              ) : null}
+              <Link to={`/lobby/${id}`} className="button button--secondary">
+                {t('gallery.backToLobby')}
+              </Link>
+            </div>
           ) : null}
         </header>
 

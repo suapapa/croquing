@@ -83,6 +83,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     // LobbyLayout & Page
     'lobby.badge.admin': 'Admin',
     'lobby.badge.participant': 'Participant',
+    'lobby.badge.spectator': 'Spectator',
     'lobby.connection.connecting': 'Connecting…',
     'lobby.connection.connected': 'Live',
     'lobby.connection.reconnecting': 'Reconnecting…',
@@ -178,6 +179,12 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'break.hiddenDesc':
       'The reference photo is hidden until the next round starts.',
     'break.completedRound': 'Completed round {current} of {total}',
+    'break.lastRoundTitle': 'Final round complete',
+    'break.lastRoundDesc':
+      'All rounds are complete. You can upload and view drawings together now or after the session ends.',
+    'break.lastRoundHeading': 'You finished the last round!',
+    'break.lastRoundHint':
+      'Even after the session ends, you can still upload your drawing and view everyone’s work together.',
     'break.sessionFinished': 'Session finished',
     'break.completedRoundsDesc':
       'You completed {count} round. Great work everyone.',
@@ -224,6 +231,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     // LobbyLayout & Page
     'lobby.badge.admin': '방장',
     'lobby.badge.participant': '참가자',
+    'lobby.badge.spectator': '관중',
     'lobby.connection.connecting': '연결 중…',
     'lobby.connection.connected': '연결됨',
     'lobby.connection.reconnecting': '재연결 중…',
@@ -319,6 +327,12 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'break.hiddenDesc':
       '다음 라운드가 시작될 때까지 레퍼런스 사진은 숨겨져 있어요.',
     'break.completedRound': '{total}라운드 중 {current}라운드 완료',
+    'break.lastRoundTitle': '마지막 라운드 완료',
+    'break.lastRoundDesc':
+      '모든 라운드가 끝났어요. 세션이 종료된 후에도 그림을 올리고 함께 볼 수 있어요.',
+    'break.lastRoundHeading': '마지막 라운드를 마쳤어요!',
+    'break.lastRoundHint':
+      '세션이 종료된 후에도 언제든 그림을 올리고 함께 감상할 수 있어요.',
     'break.sessionFinished': '세션 종료',
     'break.completedRoundsDesc': '총 {count}라운드 끝! 모두 수고하셨어요.',
     'break.completedRoundsDescPlural':
@@ -366,6 +380,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     // LobbyLayout & Page
     'lobby.badge.admin': 'ホスト',
     'lobby.badge.participant': '参加者',
+    'lobby.badge.spectator': '観戦者',
     'lobby.connection.connecting': '接続中…',
     'lobby.connection.connected': '接続済み',
     'lobby.connection.reconnecting': '再接続を試みています…',
@@ -461,6 +476,12 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'break.hiddenDesc':
       '次のラウンドが始まるまで、リファレンス写真は非表示になります。',
     'break.completedRound': '全 {total} ラウンド中 {current} ラウンド完了',
+    'break.lastRoundTitle': '最終ラウンド完了',
+    'break.lastRoundDesc':
+      'すべてのラウンドが終わりました。セッション終了後も作品を投稿して一緒に見ることができます。',
+    'break.lastRoundHeading': '最後のラウンドを終えました！',
+    'break.lastRoundHint':
+      'セッション終了後も、いつでも作品をアップロードして一緒に楽しめます。',
     'break.sessionFinished': 'セッション終了',
     'break.completedRoundsDesc':
       '全 {count} ラウンドを完了しました。皆さん、お疲れ様でした！',
@@ -510,6 +531,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     // LobbyLayout & Page
     'lobby.badge.admin': 'Admin',
     'lobby.badge.participant': 'Uczestnik',
+    'lobby.badge.spectator': 'Widz',
     'lobby.connection.connecting': 'Łączenie…',
     'lobby.connection.connected': 'Na żywo',
     'lobby.connection.reconnecting': 'Ponowne łączenie…',
@@ -605,6 +627,12 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'break.hiddenDesc':
       'Zdjęcie referencyjne jest ukryte do momentu rozpoczęcia następnej rundy.',
     'break.completedRound': 'Ukończono rundę {current} z {total}',
+    'break.lastRoundTitle': 'Ostatnia runda zakończona',
+    'break.lastRoundDesc':
+      'Wszystkie rundy zostały ukończone. Możesz przesyłać i oglądać prace także po zakończeniu sesji.',
+    'break.lastRoundHeading': 'Ukończono ostatnią rundę!',
+    'break.lastRoundHint':
+      'Nawet po zakończeniu sesji możesz nadal przesłać swój rysunek i oglądać prace innych.',
     'break.sessionFinished': 'Sesja zakończona',
     'break.completedRoundsDesc':
       'Ukończono {count} rundę. Dobra robota, wszyscy.',
@@ -651,6 +679,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     // LobbyLayout & Page
     'lobby.badge.admin': '管理员',
     'lobby.badge.participant': '参与者',
+    'lobby.badge.spectator': '观众',
     'lobby.connection.connecting': '连接中…',
     'lobby.connection.connected': '已连接',
     'lobby.connection.reconnecting': '重新连接中…',
@@ -743,6 +772,11 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'break.takeBreather': '休息一下',
     'break.hiddenDesc': '参考图片已隐藏，直到下一回合开始。',
     'break.completedRound': '已完成第 {current} / {total} 回合',
+    'break.lastRoundTitle': '最后一回合完成',
+    'break.lastRoundDesc':
+      '所有回合已结束。会话结束后也可以继续上传并一起欣赏作品。',
+    'break.lastRoundHeading': '已完成最后一回合！',
+    'break.lastRoundHint': '会话结束后，也随时可以上传作品并一起欣赏。',
     'break.sessionFinished': '会话结束',
     'break.completedRoundsDesc': '完成了 {count} 个回合，大家辛苦了！',
     'break.completedRoundsDescPlural': '完成了 {count} 个回合，大家辛苦了！',
@@ -821,7 +855,7 @@ const LOCALIZED_PHASES: Record<Language, Record<LobbyPhase, PhaseMessage>> = {
     },
     FINISHED: {
       title: 'Session complete',
-      description: 'Thanks for drawing together. See you next week.',
+      description: 'Thanks for drawing together. See you again!',
     },
   },
   ko: {
@@ -848,7 +882,7 @@ const LOCALIZED_PHASES: Record<Language, Record<LobbyPhase, PhaseMessage>> = {
     },
     FINISHED: {
       title: '세션 종료',
-      description: '함께 그려 주셔서 고마워요. 다음 주에 또 만나요!',
+      description: '함께 그려 주셔서 고마워요. 다시 만나요!',
     },
   },
   ja: {
@@ -879,7 +913,7 @@ const LOCALIZED_PHASES: Record<Language, Record<LobbyPhase, PhaseMessage>> = {
     FINISHED: {
       title: 'セッション終了',
       description:
-        '一緒に描いていただきありがとうございました。また来週お会いしましょう。',
+        '一緒に描いていただきありがとうございました。またお会いしましょう！',
     },
   },
   pl: {
@@ -909,7 +943,7 @@ const LOCALIZED_PHASES: Record<Language, Record<LobbyPhase, PhaseMessage>> = {
     FINISHED: {
       title: 'Sesja zakończona',
       description:
-        'Dziękujemy za wspólne rysowanie. Do zobaczenia w przyszłym tygodniu.',
+        'Dziękujemy za wspólne rysowanie. Do zobaczenia ponownie!',
     },
   },
   zh: {
@@ -935,7 +969,7 @@ const LOCALIZED_PHASES: Record<Language, Record<LobbyPhase, PhaseMessage>> = {
     },
     FINISHED: {
       title: '会话结束',
-      description: '感谢一起作画，下周再见！',
+      description: '感谢一起作画，下次再见！',
     },
   },
 }

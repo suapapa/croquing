@@ -95,7 +95,7 @@ export const V2_TRANSLATIONS: Record<Language, Record<string, string>> = {
     'emoji.signInHint': 'Sign in to react',
 
     // Archive Gallery
-    'gallery.openFull': 'Open session gallery',
+    'gallery.openFull': 'View all submitted works',
     'gallery.pageTitle': 'Session gallery',
     'gallery.pageLead': 'Reference photos and sketches shared during this session.',
     'gallery.backToLobby': 'Back to lobby',
@@ -196,7 +196,7 @@ export const V2_TRANSLATIONS: Record<Language, Record<string, string>> = {
     'emoji.signInHint': '로그인 후 반응 남기기',
 
     // Archive Gallery
-    'gallery.openFull': '세션 전체 갤러리 보기',
+    'gallery.openFull': '제출된 작품 모두 보기',
     'gallery.pageTitle': '세션 갤러리',
     'gallery.pageLead': '이 세션에서 함께 그린 레퍼런스와 참가자 작품입니다.',
     'gallery.backToLobby': '로비로 돌아가기',
@@ -290,7 +290,7 @@ export const V2_TRANSLATIONS: Record<Language, Record<string, string>> = {
     'emoji.sparkles': '雰囲気最高',
     'emoji.signInHint': 'ログインしてリアクション',
 
-    'gallery.openFull': 'セッションギャラリーを見る',
+    'gallery.openFull': '提出された作品をすべて見る',
     'gallery.pageTitle': 'セッションギャラリー',
     'gallery.pageLead': 'このセッションで共有された参考写真と作品です。',
     'gallery.backToLobby': 'ロビーに戻る',
@@ -388,7 +388,7 @@ export const V2_TRANSLATIONS: Record<Language, Record<string, string>> = {
     'emoji.sparkles': 'Klimat',
     'emoji.signInHint': 'Zaloguj się, aby zareagować',
 
-    'gallery.openFull': 'Otwórz galerię sesji',
+    'gallery.openFull': 'Zobacz wszystkie zgłoszone prace',
     'gallery.pageTitle': 'Galeria sesji',
     'gallery.pageLead': 'Zdjęcia referencyjne i prace z tej sesji.',
     'gallery.backToLobby': 'Wróć do pokoju',
@@ -482,7 +482,7 @@ export const V2_TRANSLATIONS: Record<Language, Record<string, string>> = {
     'emoji.sparkles': '氛围感',
     'emoji.signInHint': '登录后发送表情',
 
-    'gallery.openFull': '打开会话画廊',
+    'gallery.openFull': '查看所有提交的作品',
     'gallery.pageTitle': '会话画廊',
     'gallery.pageLead': '本次会话的参考照片与参与者作品。',
     'gallery.backToLobby': '返回大厅',

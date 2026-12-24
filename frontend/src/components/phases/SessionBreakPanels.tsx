@@ -79,6 +79,8 @@ export function BetweenPanel({
 }: BetweenPanelProps) {
   const { user } = useAuth()
   const roundNumber = Math.max(1, snapshot.current_round)
+  const isLastRound =
+    snapshot.total_rounds > 0 && snapshot.current_round >= snapshot.total_rounds
   const [rounds, setRounds] = useState<GalleryRound[]>([])
   const [appliedSeq, setAppliedSeq] = useState(0)
 
@@ -168,8 +170,10 @@ export function BetweenPanel({
   return (
     <section className="phase-panel phase-panel--between" aria-live="polite">
       <div className="between-panel__card">
-        <h2>{t('break.takeBreather')}</h2>
-        <p>{t('break.hiddenDesc')}</p>
+        <h2>
+          {isLastRound ? t('break.lastRoundHeading') : t('break.takeBreather')}
+        </h2>
+        <p>{isLastRound ? t('break.lastRoundHint') : t('break.hiddenDesc')}</p>
         {snapshot.total_rounds > 0 ? (
           <p className="between-panel__round">
             {t('break.completedRound', {
@@ -178,11 +182,13 @@ export function BetweenPanel({
             })}
           </p>
         ) : null}
-        <RoundDurationPicker
-          lobbyId={lobbyId}
-          minutes={snapshot.draw_duration_minutes}
-          isAdmin={isAdmin}
-        />
+        {!isLastRound ? (
+          <RoundDurationPicker
+            lobbyId={lobbyId}
+            minutes={snapshot.draw_duration_minutes}
+            isAdmin={isAdmin}
+          />
+        ) : null}
       </div>
 
       {snapshot.total_rounds > 0 ? (
@@ -312,23 +318,28 @@ export function FinishedPanel({
                 count: snapshot.total_rounds,
               })}
         </p>
-        {snapshot.total_rounds > 0 ? (
-          <div className="finished-panel__actions">
-            <Link
-              to={`/lobby/${encodeURIComponent(lobbyId)}/gallery`}
-              className="button button--primary"
-            >
-              {t('gallery.openFull')}
-            </Link>
-            <a
-              className="finished-panel__download"
-              href={downloadHref}
-              download
-            >
-              {t('break.downloadPhotos')}
-            </a>
-          </div>
-        ) : null}
+        <div className="finished-panel__actions">
+          {snapshot.total_rounds > 0 ? (
+            <>
+              <Link
+                to={`/lobby/${encodeURIComponent(lobbyId)}/gallery`}
+                className="button button--primary"
+              >
+                {t('gallery.openFull')}
+              </Link>
+              <a
+                className="button button--secondary"
+                href={downloadHref}
+                download
+              >
+                {t('break.downloadPhotos')}
+              </a>
+            </>
+          ) : null}
+          <Link to="/" className="button button--secondary">
+            {t('lobby.backHome')}
+          </Link>
+        </div>
       </div>
 
       {snapshot.total_rounds > 0 ? (
