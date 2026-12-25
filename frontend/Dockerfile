@@ -17,7 +17,12 @@ EXPOSE 5173
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
 
 # Production: build SPA and serve with nginx
-FROM base AS build
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
 
 COPY . .
 
