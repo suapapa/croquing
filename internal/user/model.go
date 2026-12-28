@@ -89,7 +89,10 @@ func NormalizeNickname(raw string) (string, error) {
 	return nick, nil
 }
 
-// NormalizeAvatarURL validates an optional avatar URL (empty or http/https up to 500 chars).
+// AvatarURLPrefix is the URL path prefix for server-stored uploaded avatars.
+const AvatarURLPrefix = "/api/avatars/"
+
+// NormalizeAvatarURL validates an optional avatar URL (empty, http/https, or /api/avatars/<file>.webp).
 func NormalizeAvatarURL(raw string) (string, error) {
 	u := strings.TrimSpace(raw)
 	if u == "" {
@@ -97,6 +100,13 @@ func NormalizeAvatarURL(raw string) (string, error) {
 	}
 	if len(u) > 500 {
 		return "", ErrInvalidInput
+	}
+	if strings.HasPrefix(u, AvatarURLPrefix) {
+		file := strings.TrimPrefix(u, AvatarURLPrefix)
+		if file == "" || strings.ContainsAny(file, `/\?#`) || strings.Contains(file, "..") || !strings.HasSuffix(file, ".webp") {
+			return "", ErrInvalidInput
+		}
+		return u, nil
 	}
 	if !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {
 		return "", ErrInvalidInput

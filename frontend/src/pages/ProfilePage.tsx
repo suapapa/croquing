@@ -1,19 +1,91 @@
-import { useState } from 'react'
-import { updateMyProfile } from '../api/authApi'
+import { useEffect, useRef, useState } from 'react'
+import {
+  deleteMyAvatar,
+  updateMyProfile,
+  uploadMyAvatar,
+} from '../api/authApi'
+import { resolveMediaUrl } from '../api/drawingApi'
+import { AvatarCropModal } from '../components/auth/AvatarCropModal'
 import { PageHeader } from '../components/layout/PageHeader'
 import { useAuth } from '../contexts/authContextValue'
 import { t } from '../lib/i18n'
 
 export function ProfilePage() {
   const { user, loading, oidcEnabled, login, setUser } = useAuth()
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [nickname, setNickname] = useState<string | null>(null)
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  const [cropSrc, setCropSrc] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [avatarBusy, setAvatarBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const currentNickname = nickname ?? user?.nickname ?? ''
-  const currentAvatarUrl = avatarUrl ?? user?.avatar_url ?? ''
+  const currentAvatarUrl = user?.avatar_url ?? ''
+  const isSuspended = user?.status === 'suspended'
+
+  useEffect(() => {
+    return () => {
+      if (cropSrc) {
+        URL.revokeObjectURL(cropSrc)
+      }
+    }
+  }, [cropSrc])
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setError(t('profile.invalidImage'))
+      return
+    }
+    setMessage(null)
+    setError(null)
+    if (cropSrc) {
+      URL.revokeObjectURL(cropSrc)
+    }
+    setCropSrc(URL.createObjectURL(file))
+  }
+
+  function closeCropModal() {
+    if (cropSrc) {
+      URL.revokeObjectURL(cropSrc)
+    }
+    setCropSrc(null)
+  }
+
+  async function handleConfirmCrop(blob: Blob) {
+    setAvatarBusy(true)
+    setMessage(null)
+    setError(null)
+    try {
+      const res = await uploadMyAvatar(blob)
+      setUser(res.user)
+      setMessage(t('profile.avatarUploaded'))
+      closeCropModal()
+    } finally {
+      setAvatarBusy(false)
+    }
+  }
+
+  async function handleRemoveAvatar() {
+    if (!user || !currentAvatarUrl) return
+    setAvatarBusy(true)
+    setMessage(null)
+    setError(null)
+    try {
+      const res = await deleteMyAvatar()
+      setUser(res.user)
+      setMessage(t('profile.avatarRemoved'))
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : t('profile.avatarRemoveFailed'),
+      )
+    } finally {
+      setAvatarBusy(false)
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -24,11 +96,9 @@ export function ProfilePage() {
     try {
       const res = await updateMyProfile({
         nickname: currentNickname.trim(),
-        avatar_url: currentAvatarUrl.trim(),
       })
       setUser(res.user)
       setNickname(res.user.nickname)
-      setAvatarUrl(res.user.avatar_url)
       setMessage(t('profile.saved'))
     } catch (err) {
       setError(err instanceof Error ? err.message : t('profile.saveFailed'))
@@ -67,7 +137,7 @@ export function ProfilePage() {
               <div className="profile-meta__avatar-wrap">
                 {currentAvatarUrl ? (
                   <img
-                    src={currentAvatarUrl}
+                    src={resolveMediaUrl(currentAvatarUrl)}
                     alt=""
                     className="profile-meta__avatar"
                   />
@@ -77,28 +147,60 @@ export function ProfilePage() {
                   </span>
                 )}
               </div>
-              <dl className="profile-meta__list">
-                <div>
-                  <dt>{t('profile.email')}</dt>
-                  <dd>{user.email || '—'}</dd>
-                </div>
-                <div>
-                  <dt>{t('profile.role')}</dt>
-                  <dd>
-                    <span className="status-pill">{user.role}</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt>{t('profile.status')}</dt>
-                  <dd>
-                    <span
-                      className={`status-pill status-pill--${user.status}`}
+              <div className="profile-meta__info">
+                <div className="profile-avatar-actions">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={handleFileChange}
+                    disabled={isSuspended || avatarBusy}
+                  />
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isSuspended || avatarBusy}
+                  >
+                    {avatarBusy
+                      ? t('profile.uploadingAvatar')
+                      : t('profile.uploadAvatar')}
+                  </button>
+                  {currentAvatarUrl ? (
+                    <button
+                      type="button"
+                      className="button button--ghost"
+                      onClick={() => void handleRemoveAvatar()}
+                      disabled={isSuspended || avatarBusy}
                     >
-                      {user.status}
-                    </span>
-                  </dd>
+                      {t('profile.removeAvatar')}
+                    </button>
+                  ) : null}
                 </div>
-              </dl>
+                <dl className="profile-meta__list">
+                  <div>
+                    <dt>{t('profile.email')}</dt>
+                    <dd>{user.email || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('profile.role')}</dt>
+                    <dd>
+                      <span className="status-pill">{user.role}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t('profile.status')}</dt>
+                    <dd>
+                      <span
+                        className={`status-pill status-pill--${user.status}`}
+                      >
+                        {user.status}
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
             </div>
 
             <form
@@ -113,19 +215,7 @@ export function ProfilePage() {
                   onChange={(e) => setNickname(e.target.value)}
                   maxLength={40}
                   required
-                  disabled={user.status === 'suspended'}
-                />
-              </label>
-
-              <label className="form-field">
-                <span>{t('profile.avatarUrl')}</span>
-                <input
-                  type="url"
-                  value={currentAvatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
-                  placeholder="https://..."
-                  maxLength={500}
-                  disabled={user.status === 'suspended'}
+                  disabled={isSuspended}
                 />
               </label>
 
@@ -144,7 +234,7 @@ export function ProfilePage() {
                 <button
                   type="submit"
                   className="button button--primary"
-                  disabled={saving || user.status === 'suspended'}
+                  disabled={saving || avatarBusy || isSuspended}
                 >
                   {saving ? t('profile.saving') : t('profile.save')}
                 </button>
@@ -153,6 +243,14 @@ export function ProfilePage() {
           </section>
         )}
       </div>
+
+      {cropSrc ? (
+        <AvatarCropModal
+          imageSrc={cropSrc}
+          onCancel={closeCropModal}
+          onConfirm={handleConfirmCrop}
+        />
+      ) : null}
     </main>
   )
 }

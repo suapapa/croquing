@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { resolveMediaUrl } from '../../api/drawingApi'
 import { useAuth } from '../../contexts/authContextValue'
 import { t } from '../../lib/i18n'
 import type { UserRole } from '../../types/auth'
@@ -164,7 +165,11 @@ export function UserMenu() {
         aria-label={t('auth.menuAria')}
       >
         {user.avatar_url ? (
-          <img src={user.avatar_url} alt="" className="user-menu__avatar" />
+          <img
+            src={resolveMediaUrl(user.avatar_url)}
+            alt=""
+            className="user-menu__avatar"
+          />
         ) : (
           <span className="user-menu__avatar user-menu__avatar--fallback">
             {initial}

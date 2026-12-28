@@ -112,7 +112,7 @@ export function RoundDrawingGallery({
                     <div className="sketch-card__author">
                       {d.author.avatar_url ? (
                         <img
-                          src={d.author.avatar_url}
+                          src={resolveMediaUrl(d.author.avatar_url)}
                           alt=""
                           className="user-menu__avatar"
                         />

@@ -94,6 +94,17 @@ func TestSQLiteUserStoreLifecycle(t *testing.T) {
 		t.Fatalf("unexpected List result: %+v", res)
 	}
 
+	// Local uploaded avatar path is accepted.
+	localAvatar := "/api/avatars/123e4567-e89b-12d3-a456-426614174000.webp"
+	if got, err := NormalizeAvatarURL(localAvatar); err != nil || got != localAvatar {
+		t.Fatalf("NormalizeAvatarURL(%q) = (%q, %v), want (%q, nil)", localAvatar, got, err, localAvatar)
+	}
+	for _, bad := range []string{"/api/avatars/../secret.webp", "/api/avatars/sub/file.webp", "/api/avatars/pic.png"} {
+		if _, err := NormalizeAvatarURL(bad); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("expected ErrInvalidInput for %q, got %v", bad, err)
+		}
+	}
+
 	// Invalid profile input rejected.
 	badAvatar := "javascript:alert(1)"
 	if _, err := store.UpdateProfile(ctx, alice.ID, ProfileUpdateInput{AvatarURL: &badAvatar}); !errors.Is(err, ErrInvalidInput) {

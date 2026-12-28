@@ -36,12 +36,26 @@ export function postDevLogin(payload: {
 }
 
 export function updateMyProfile(payload: {
-  nickname?: string
-  avatar_url?: string
+  nickname: string
 }): Promise<{ user: User }> {
   return apiRequest('/api/me', {
     method: 'PATCH',
     body: payload,
+  })
+}
+
+export function uploadMyAvatar(blob: Blob): Promise<{ user: User }> {
+  const form = new FormData()
+  form.append('file', blob, 'avatar.webp')
+  return apiRequest('/api/me/avatar', {
+    method: 'POST',
+    body: form,
+  })
+}
+
+export function deleteMyAvatar(): Promise<{ user: User }> {
+  return apiRequest('/api/me/avatar', {
+    method: 'DELETE',
   })
 }
 

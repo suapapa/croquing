@@ -3,6 +3,7 @@ package storage
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"errors"
 	"image"
 	"image/color"
@@ -116,4 +117,26 @@ func TestProcessDrawingImage(t *testing.T) {
 			t.Fatalf("rotated bounds = %v, want 10x20", rotated.Bounds())
 		}
 	})
+}
+
+func TestProcessAvatarImage(t *testing.T) {
+	webpBytes, err := base64.StdEncoding.DecodeString("UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAdQsiJXpv+BiOh/AAA=")
+	if err != nil {
+		t.Fatalf("decode webp fixture: %v", err)
+	}
+
+	got, err := ProcessAvatarImage(bytes.NewReader(webpBytes), 2<<20)
+	if err != nil {
+		t.Fatalf("ProcessAvatarImage valid webp: %v", err)
+	}
+	if !bytes.Equal(got, webpBytes) {
+		t.Fatalf("expected original valid webp bytes back")
+	}
+
+	if _, err := ProcessAvatarImage(bytes.NewReader([]byte("not webp")), 2<<20); !errors.Is(err, ErrUnsupportedFormat) {
+		t.Fatalf("expected ErrUnsupportedFormat, got %v", err)
+	}
+	if _, err := ProcessAvatarImage(bytes.NewReader(webpBytes), 10); !errors.Is(err, ErrFileTooLarge) {
+		t.Fatalf("expected ErrFileTooLarge, got %v", err)
+	}
 }

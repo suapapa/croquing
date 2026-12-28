@@ -17,10 +17,12 @@ import (
 )
 
 const (
-	maxImagePixels = 25_000_000
-	maxImageEdge   = 8192
-	maxOutputEdge  = 2400
-	thumbMaxEdge   = 640
+	maxImagePixels    = 25_000_000
+	maxImageEdge      = 8192
+	maxOutputEdge     = 2400
+	thumbMaxEdge      = 640
+	maxAvatarEdge     = 1024
+	DefaultAvatarSize = 256
 )
 
 var (
@@ -120,6 +122,42 @@ func ProcessDrawingImage(r io.Reader, maxBytes int64) (ProcessedImage, error) {
 		Width:     bounds.Dx(),
 		Height:    bounds.Dy(),
 	}, nil
+}
+
+// ProcessAvatarImage validates that an uploaded avatar is a reasonably sized WebP image.
+func ProcessAvatarImage(r io.Reader, maxBytes int64) ([]byte, error) {
+	if maxBytes <= 0 {
+		maxBytes = 2 << 20
+	}
+
+	raw, err := io.ReadAll(io.LimitReader(r, maxBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("read avatar upload: %w", err)
+	}
+	if int64(len(raw)) > maxBytes {
+		return nil, ErrFileTooLarge
+	}
+	if len(raw) == 0 {
+		return nil, ErrInvalidImage
+	}
+
+	if http.DetectContentType(raw) != "image/webp" {
+		return nil, ErrUnsupportedFormat
+	}
+
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(raw))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidImage, err)
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > maxAvatarEdge || cfg.Height > maxAvatarEdge {
+		return nil, ErrInvalidImage
+	}
+
+	if _, _, err := image.Decode(bytes.NewReader(raw)); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidImage, err)
+	}
+
+	return raw, nil
 }
 
 func resizeWithin(src image.Image, maxEdge int) image.Image {
