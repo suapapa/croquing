@@ -312,11 +312,7 @@ func respondLobbySnapshot(c *gin.Context, h *lobbyHandler, id string) {
 }
 
 func joinURL(c *gin.Context, lobbyID string) string {
-	scheme := "http"
-	if c.Request.TLS != nil || c.GetHeader("X-Forwarded-Proto") == "https" {
-		scheme = "https"
-	}
-	return scheme + "://" + c.Request.Host + "/lobby/" + lobbyID
+	return requestScheme(c) + "://" + c.Request.Host + "/lobby/" + lobbyID
 }
 
 func registerLobbyRoutes(r *gin.RouterGroup, store lobby.Store, archiveStore archive.Store, drawDuration time.Duration, lobbySync *ws.SnapshotSync, requireAuthForCreate bool) {

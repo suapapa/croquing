@@ -35,15 +35,24 @@ func resolveAppLogo(appLogo string) string {
 	return defaultAppLogo
 }
 
-func requestAbsoluteURL(c *gin.Context) string {
-	scheme := "http"
+func requestScheme(c *gin.Context) string {
 	if c.Request.TLS != nil {
-		scheme = "https"
-	} else if proto := c.GetHeader("X-Forwarded-Proto"); proto != "" {
-		scheme = strings.TrimSpace(strings.Split(proto, ",")[0])
-	} else if c.Request.URL != nil && c.Request.URL.Scheme != "" {
-		scheme = c.Request.URL.Scheme
+		return "https"
 	}
+	if proto := c.GetHeader("X-Forwarded-Proto"); proto != "" {
+		first := strings.ToLower(strings.TrimSpace(strings.Split(proto, ",")[0]))
+		if first == "http" || first == "https" {
+			return first
+		}
+	}
+	if c.Request.URL != nil && c.Request.URL.Scheme != "" {
+		return c.Request.URL.Scheme
+	}
+	return "http"
+}
+
+func requestAbsoluteURL(c *gin.Context) string {
+	scheme := requestScheme(c)
 	host := c.Request.Host
 	if host == "" {
 		host = "localhost"

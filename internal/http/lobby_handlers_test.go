@@ -103,15 +103,21 @@ func TestValidateAdminTokenHelper(t *testing.T) {
 func TestJoinURLUsesHTTPSWhenForwarded(t *testing.T) {
 	t.Parallel()
 
-	c, _ := gin.CreateTestContext(httptest.NewRecorder())
-	c.Request = httptest.NewRequest(http.MethodGet, "http://example.com", nil)
-	c.Request.Host = "example.com"
-	c.Request.Header.Set("X-Forwarded-Proto", "https")
+	for _, proto := range []string{"https", "https, http"} {
+		t.Run(proto, func(t *testing.T) {
+			t.Parallel()
 
-	got := joinURL(c, "lobby-id")
-	want := "https://example.com/lobby/lobby-id"
-	if got != want {
-		t.Fatalf("joinURL() = %q, want %q", got, want)
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c.Request = httptest.NewRequest(http.MethodGet, "http://example.com", nil)
+			c.Request.Host = "example.com"
+			c.Request.Header.Set("X-Forwarded-Proto", proto)
+
+			got := joinURL(c, "lobby-id")
+			want := "https://example.com/lobby/lobby-id"
+			if got != want {
+				t.Fatalf("joinURL() = %q, want %q", got, want)
+			}
+		})
 	}
 }
 

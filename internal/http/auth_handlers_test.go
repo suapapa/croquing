@@ -242,3 +242,100 @@ func TestDevLoginAndAuthMiddlewares(t *testing.T) {
 		t.Fatalf("member /api/admin-only = %d, want 403", aRec.Code)
 	}
 }
+
+func TestLogoutPostLogoutURL(t *testing.T) {
+	tests := []struct {
+		name            string
+		oidcRedirectURL string
+		forwardedProto  string
+		wantPostLogout  string
+	}{
+		{
+			name:           "x-forwarded-proto https",
+			forwardedProto: "https",
+			wantPostLogout: "https://crq.homin.dev/",
+		},
+		{
+			name:           "x-forwarded-proto list with https first",
+			forwardedProto: "https, http",
+			wantPostLogout: "https://crq.homin.dev/",
+		},
+		{
+			name:            "prefers oidc redirect url origin",
+			oidcRedirectURL: "https://crq.homin.dev/auth/callback",
+			wantPostLogout:  "https://crq.homin.dev/",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			sqlDB, err := db.Open(ctx, ":memory:")
+			if err != nil {
+				t.Fatalf("open db: %v", err)
+			}
+			defer func() { _ = sqlDB.Close() }()
+
+			provider := &stubOIDCProvider{
+				endSessionURL: "https://iam.homin.dev/realms/apps/protocol/openid-connect/logout",
+			}
+			authSvc, err := auth.NewService(auth.NewSQLiteSessionStore(sqlDB), provider, auth.ServiceConfig{
+				SessionSecret: "unit-test-secret",
+				SessionTTL:    time.Hour,
+				CookieSecure:  false,
+			})
+			if err != nil {
+				t.Fatalf("NewService: %v", err)
+			}
+			userStore := user.NewSQLiteStore(sqlDB)
+			u, err := userStore.UpsertFromOIDC(ctx, user.OIDCUpsertInput{
+				KeycloakSub: "kc-sub-1",
+				Email:       "artist@example.com",
+				Nickname:    "Artist",
+			})
+			if err != nil {
+				t.Fatalf("UpsertFromOIDC: %v", err)
+			}
+			rawToken, err := authSvc.CreateSession(ctx, u.ID, "id-tok-1")
+			if err != nil {
+				t.Fatalf("CreateSession: %v", err)
+			}
+
+			r := newRouterWithDeps(routerDeps{
+				store:           lobby.NewMemoryStore(),
+				drawDuration:    5 * time.Minute,
+				authService:     authSvc,
+				userStore:       userStore,
+				oidcRedirectURL: tc.oidcRedirectURL,
+			})
+
+			req := httptest.NewRequest(http.MethodPost, "http://crq.homin.dev/auth/logout", nil)
+			req.Host = "crq.homin.dev"
+			if tc.forwardedProto != "" {
+				req.Header.Set("X-Forwarded-Proto", tc.forwardedProto)
+			}
+			req.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: rawToken})
+
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, req)
+			if rec.Code != http.StatusOK {
+				t.Fatalf("POST /auth/logout status = %d, want 200; body=%s", rec.Code, rec.Body.String())
+			}
+
+			var body struct {
+				LogoutURL string `json:"logout_url"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("decode logout response: %v", err)
+			}
+
+			parsed, err := url.Parse(body.LogoutURL)
+			if err != nil {
+				t.Fatalf("parse logout_url %q: %v", body.LogoutURL, err)
+			}
+			if got := parsed.Query().Get("next"); got != tc.wantPostLogout {
+				t.Fatalf("postLogout = %q, want %q (logout_url=%q)", got, tc.wantPostLogout, body.LogoutURL)
+			}
+		})
+	}
+}

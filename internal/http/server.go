@@ -87,8 +87,9 @@ func New(cfg *config.Config, store lobby.Store, pixabayClient *pixabay.Client, l
 		lobbySync:     lobbySync,
 		corsOrigins:   cfg.CORSOrigins,
 		appName:       cfg.AppName,
-		appLogo:       cfg.AppLogo,
-		appLogoLink:   cfg.AppLogoLink,
+		appLogo:         cfg.AppLogo,
+		appLogoLink:     cfg.AppLogoLink,
+		oidcRedirectURL: cfg.OIDCRedirectURL,
 	}
 	for _, opt := range opts {
 		if opt != nil {

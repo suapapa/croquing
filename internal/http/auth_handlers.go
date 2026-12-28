@@ -3,6 +3,7 @@ package httpserver
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -12,8 +13,9 @@ import (
 )
 
 type authHandler struct {
-	authSvc   *auth.Service
-	userStore user.Store
+	authSvc         *auth.Service
+	userStore       user.Store
+	oidcRedirectURL string
 }
 
 type meResponse struct {
@@ -29,14 +31,15 @@ type devLoginRequest struct {
 	Role     string `json:"role"`
 }
 
-func registerAuthRoutes(r *gin.Engine, api *gin.RouterGroup, authSvc *auth.Service, userStore user.Store) {
+func registerAuthRoutes(r *gin.Engine, api *gin.RouterGroup, authSvc *auth.Service, userStore user.Store, oidcRedirectURL string) {
 	if authSvc == nil || userStore == nil {
 		return
 	}
 
 	h := &authHandler{
-		authSvc:   authSvc,
-		userStore: userStore,
+		authSvc:         authSvc,
+		userStore:       userStore,
+		oidcRedirectURL: oidcRedirectURL,
 	}
 
 	authGroup := r.Group("/auth")
@@ -109,7 +112,7 @@ func (h *authHandler) callback(c *gin.Context) {
 
 func (h *authHandler) logout(c *gin.Context) {
 	rawToken, _ := c.Cookie(auth.SessionCookieName)
-	postLogout := baseOriginURL(c) + "/"
+	postLogout := h.postLogoutURL(c)
 
 	logoutURL, err := h.authSvc.Logout(c.Request.Context(), rawToken, postLogout)
 	if err != nil {
@@ -183,10 +186,15 @@ func (h *authHandler) me(c *gin.Context) {
 	c.JSON(http.StatusOK, resp)
 }
 
-func baseOriginURL(c *gin.Context) string {
-	scheme := "http"
-	if c.Request.TLS != nil || c.GetHeader("X-Forwarded-Proto") == "https" {
-		scheme = "https"
+func (h *authHandler) postLogoutURL(c *gin.Context) string {
+	if h.oidcRedirectURL != "" {
+		if u, err := url.Parse(h.oidcRedirectURL); err == nil && u.Scheme != "" && u.Host != "" {
+			return u.Scheme + "://" + u.Host + "/"
+		}
 	}
-	return scheme + "://" + c.Request.Host
+	return baseOriginURL(c) + "/"
+}
+
+func baseOriginURL(c *gin.Context) string {
+	return requestScheme(c) + "://" + c.Request.Host
 }
