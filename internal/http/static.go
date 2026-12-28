@@ -34,7 +34,7 @@ func registerStaticRoutes(r *gin.Engine, staticDir string, appName string, appLo
 		r.Static("/assets", assetsDir)
 	}
 
-	for _, name := range []string{"favicon.svg", "icons.svg"} {
+	for _, name := range []string{"favicon.svg", "icons.svg", "og-image.png"} {
 		filePath := filepath.Join(staticDir, name)
 		if _, err := os.Stat(filePath); err == nil {
 			r.StaticFile("/"+name, filePath)
@@ -50,6 +50,7 @@ func registerStaticRoutes(r *gin.Engine, staticDir string, appName string, appLo
 
 	serveSPA := func(c *gin.Context) {
 		html := withAppTitle(string(indexHTML), appName)
+		html = stripSocialMetaTags(html)
 		html = injectBeforeHeadClose(html, buildSocialMetaTags(c, appName, appLogo))
 		c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(html))
 	}

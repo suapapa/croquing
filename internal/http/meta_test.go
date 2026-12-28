@@ -84,6 +84,56 @@ func TestServeSPAInjectsSocialMeta(t *testing.T) {
 	}
 }
 
+func TestServeSPAUsesDefaultOGBannerAndReplacesExistingTags(t *testing.T) {
+	t.Parallel()
+
+	staticDir := t.TempDir()
+	indexHTML := `<!doctype html><html><head><title>Croquing</title><meta property="og:title" content="Old" /><meta property="og:image" content="/old.png" /><meta name="twitter:image" content="/old.png" /></head><body></body></html>`
+	if err := os.WriteFile(filepath.Join(staticDir, "index.html"), []byte(indexHTML), 0o644); err != nil {
+		t.Fatalf("write index.html: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(staticDir, "og-image.png"), []byte("png"), 0o644); err != nil {
+		t.Fatalf("write og-image.png: %v", err)
+	}
+
+	r := gin.New()
+	if !registerStaticRoutes(r, staticDir, "", "") {
+		t.Fatal("registerStaticRoutes returned false")
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "https://croquing.example/", nil)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+
+	body := rec.Body.String()
+	if strings.Contains(body, "/old.png") || strings.Contains(body, `content="Old"`) {
+		t.Fatalf("old meta tags were not replaced: %q", body)
+	}
+	if strings.Count(body, `property="og:image"`) != 1 {
+		t.Fatalf("expected single og:image tag, got: %q", body)
+	}
+	if !strings.Contains(body, `property="og:image" content="https://croquing.example/og-image.png"`) {
+		t.Fatalf("default og:image missing: %q", body)
+	}
+	if !strings.Contains(body, `property="og:image:width" content="1200"`) {
+		t.Fatalf("og:image:width missing: %q", body)
+	}
+	if !strings.Contains(body, `property="og:image:height" content="630"`) {
+		t.Fatalf("og:image:height missing: %q", body)
+	}
+
+	imgReq := httptest.NewRequest(http.MethodGet, "https://croquing.example/og-image.png", nil)
+	imgRec := httptest.NewRecorder()
+	r.ServeHTTP(imgRec, imgReq)
+	if imgRec.Code != http.StatusOK {
+		t.Fatalf("GET /og-image.png status = %d, want %d", imgRec.Code, http.StatusOK)
+	}
+}
+
 func TestInjectBeforeHeadClose(t *testing.T) {
 	t.Parallel()
 

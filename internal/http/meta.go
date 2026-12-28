@@ -3,6 +3,7 @@ package httpserver
 import (
 	"html"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -10,14 +11,25 @@ import (
 
 const (
 	defaultAppLogo       = "/example_logo.png"
+	defaultOGImage       = "/og-image.png"
+	defaultOGImageType   = "image/png"
+	defaultOGImageWidth  = "1200"
+	defaultOGImageHeight = "630"
 	defaultAppTitle      = "Croquing"
 	defaultOGDescription = "Real-time croquis meetups with synchronized photos and timers."
 )
 
+var socialMetaTagPattern = regexp.MustCompile(`(?is)[ \t]*<meta\b[^>]*\b(?:property="og:[^"]*"|name="twitter:[^"]*")[^>]*\/?>[ \t]*\r?\n?`)
+
 type socialMeta struct {
+	SiteName    string
 	Title       string
 	Description string
 	Image       string
+	ImageType   string
+	ImageWidth  string
+	ImageHeight string
+	ImageAlt    string
 	URL         string
 }
 
@@ -33,6 +45,18 @@ func resolveAppLogo(appLogo string) string {
 		return trimmed
 	}
 	return defaultAppLogo
+}
+
+func resolveOGImage(appLogo string) (path string, isDefaultBanner bool) {
+	trimmed := strings.TrimSpace(appLogo)
+	if trimmed == "" || trimmed == defaultAppLogo {
+		return defaultOGImage, true
+	}
+	return trimmed, false
+}
+
+func stripSocialMetaTags(htmlContent string) string {
+	return socialMetaTagPattern.ReplaceAllString(htmlContent, "")
 }
 
 func requestScheme(c *gin.Context) string {
@@ -88,31 +112,62 @@ func absoluteAssetURL(c *gin.Context, assetPath string) string {
 }
 
 func buildSocialMetaTags(c *gin.Context, appName, appLogo string) string {
+	title := resolveAppTitle(appName)
+	imagePath, isDefaultBanner := resolveOGImage(appLogo)
 	meta := socialMeta{
-		Title:       resolveAppTitle(appName),
+		SiteName:    title,
+		Title:       title,
 		Description: defaultOGDescription,
-		Image:       absoluteAssetURL(c, resolveAppLogo(appLogo)),
+		Image:       absoluteAssetURL(c, imagePath),
+		ImageAlt:    title + " — Real-time croquis meetups",
 		URL:         requestAbsoluteURL(c),
+	}
+	if isDefaultBanner {
+		meta.ImageType = defaultOGImageType
+		meta.ImageWidth = defaultOGImageWidth
+		meta.ImageHeight = defaultOGImageHeight
 	}
 	return renderSocialMetaTags(meta)
 }
 
 func renderSocialMetaTags(meta socialMeta) string {
 	title := html.EscapeString(meta.Title)
+	siteName := html.EscapeString(meta.SiteName)
+	if siteName == "" {
+		siteName = title
+	}
 	description := html.EscapeString(meta.Description)
 	image := html.EscapeString(meta.Image)
+	imageAlt := html.EscapeString(meta.ImageAlt)
 	pageURL := html.EscapeString(meta.URL)
 
-	return "" +
-		`<meta property="og:type" content="website" />` + "\n    " +
-		`<meta property="og:title" content="` + title + `" />` + "\n    " +
-		`<meta property="og:description" content="` + description + `" />` + "\n    " +
-		`<meta property="og:image" content="` + image + `" />` + "\n    " +
-		`<meta property="og:url" content="` + pageURL + `" />` + "\n    " +
-		`<meta name="twitter:card" content="summary_large_image" />` + "\n    " +
-		`<meta name="twitter:title" content="` + title + `" />` + "\n    " +
-		`<meta name="twitter:description" content="` + description + `" />` + "\n    " +
-		`<meta name="twitter:image" content="` + image + `" />` + "\n    "
+	var b strings.Builder
+	b.WriteString(`<meta property="og:type" content="website" />` + "\n    ")
+	b.WriteString(`<meta property="og:site_name" content="` + siteName + `" />` + "\n    ")
+	b.WriteString(`<meta property="og:title" content="` + title + `" />` + "\n    ")
+	b.WriteString(`<meta property="og:description" content="` + description + `" />` + "\n    ")
+	b.WriteString(`<meta property="og:image" content="` + image + `" />` + "\n    ")
+	if meta.ImageType != "" {
+		b.WriteString(`<meta property="og:image:type" content="` + html.EscapeString(meta.ImageType) + `" />` + "\n    ")
+	}
+	if meta.ImageWidth != "" {
+		b.WriteString(`<meta property="og:image:width" content="` + html.EscapeString(meta.ImageWidth) + `" />` + "\n    ")
+	}
+	if meta.ImageHeight != "" {
+		b.WriteString(`<meta property="og:image:height" content="` + html.EscapeString(meta.ImageHeight) + `" />` + "\n    ")
+	}
+	if imageAlt != "" {
+		b.WriteString(`<meta property="og:image:alt" content="` + imageAlt + `" />` + "\n    ")
+	}
+	b.WriteString(`<meta property="og:url" content="` + pageURL + `" />` + "\n    ")
+	b.WriteString(`<meta name="twitter:card" content="summary_large_image" />` + "\n    ")
+	b.WriteString(`<meta name="twitter:title" content="` + title + `" />` + "\n    ")
+	b.WriteString(`<meta name="twitter:description" content="` + description + `" />` + "\n    ")
+	b.WriteString(`<meta name="twitter:image" content="` + image + `" />` + "\n    ")
+	if imageAlt != "" {
+		b.WriteString(`<meta name="twitter:image:alt" content="` + imageAlt + `" />` + "\n    ")
+	}
+	return b.String()
 }
 
 func injectBeforeHeadClose(htmlContent, injection string) string {
