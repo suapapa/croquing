@@ -45,7 +45,7 @@ export function LobbyLayout({
           title: t('break.lastRoundTitle'),
           description: t('break.lastRoundDesc'),
         }
-      : getPhaseMessage(snapshot.phase)
+      : getPhaseMessage(snapshot.phase, isAdmin)
     : null
   const isLive = connectionStatus === 'connected'
   const isDisconnected =

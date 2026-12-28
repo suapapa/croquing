@@ -165,6 +165,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'ready.desc':
       'The order is shuffled and hidden. Thumbnails stay off until each draw round begins.',
     'ready.hint': 'Waiting for the admin to start…',
+    'ready.adminHint': 'Click Start session above when everyone is ready.',
 
     // DrawingPanel
     'draw.exitFullscreen': 'Exit Fullscreen',
@@ -315,6 +316,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'ready.desc':
       '사진 순서를 섞어 숨겨 두었어요. 각 라운드가 시작되기 전까지 썸네일은 보이지 않습니다.',
     'ready.hint': '방장이 시작할 때까지 기다려 주세요…',
+    'ready.adminHint': '준비가 되면 위 버튼으로 세션을 시작하세요.',
 
     // DrawingPanel
     'draw.exitFullscreen': '전체 화면 끄기',
@@ -466,6 +468,8 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'ready.desc':
       '写真の順序はシャッフルされ、非表示になっています。各描画ラウンドが始まるまでサムネイルは表示されません。',
     'ready.hint': '管理者が開始するのを待っています…',
+    'ready.adminHint':
+      '準備ができたら上のボタンからセッションを開始してください。',
 
     // DrawingPanel
     'draw.exitFullscreen': '全画面表示の終了',
@@ -619,6 +623,8 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'ready.desc':
       'Kolejność jest wymieszana i ukryta. Miniaturki pozostają wyłączone do czasu rozpoczęcia każdej rundy rysowania.',
     'ready.hint': 'Oczekiwanie na rozpoczęcie przez administratora…',
+    'ready.adminHint':
+      'Kliknij przycisk powyżej, aby rozpocząć sesję, gdy wszyscy będą gotowi.',
 
     // DrawingPanel
     'draw.exitFullscreen': 'Wyjdź z pełnego ekranu',
@@ -767,6 +773,7 @@ const TRANSLATIONS: Record<Language, Record<string, string>> = {
     'ready.photosReady': '张图片已就绪',
     'ready.desc': '图片顺序已打乱并隐藏，每个作画回合开始前不会显示缩略图。',
     'ready.hint': '等待管理员开始…',
+    'ready.adminHint': '大家准备好后，点击上方的按钮开始会话。',
 
     // DrawingPanel
     'draw.exitFullscreen': '退出全屏',
@@ -984,8 +991,107 @@ const LOCALIZED_PHASES: Record<Language, Record<LobbyPhase, PhaseMessage>> = {
   },
 }
 
-export function getPhaseMessage(phase: LobbyPhase): PhaseMessage {
+const LOCALIZED_ADMIN_PHASES: Record<
+  Language,
+  Partial<Record<LobbyPhase, PhaseMessage>>
+> = {
+  en: {
+    WAITING: {
+      title: 'Choose reference photos',
+      description:
+        'Search and save photos for this croquis session. Share the lobby link so participants can join.',
+    },
+    SELECTING: {
+      title: 'Review reference photos',
+      description:
+        'Check the saved photos, then confirm your selection to shuffle them and get ready.',
+    },
+    READY: {
+      title: 'Ready to start',
+      description:
+        'Photos are shuffled and hidden. Check the round duration and start the session when ready.',
+    },
+  },
+  ko: {
+    WAITING: {
+      title: '레퍼런스 사진 고르기',
+      description:
+        '크로키에 사용할 사진을 검색해서 저장하세요. 로비 링크를 공유해 참가자를 초대할 수 있어요.',
+    },
+    SELECTING: {
+      title: '레퍼런스 사진 확인',
+      description:
+        '저장된 사진을 확인한 뒤 선택 완료를 누르면 순서가 섞이고 시작 준비가 됩니다.',
+    },
+    READY: {
+      title: '시작 준비 완료',
+      description:
+        '사진 순서를 섞어 숨겨 두었어요. 라운드 시간을 확인하고 세션을 시작하세요.',
+    },
+  },
+  ja: {
+    WAITING: {
+      title: 'リファレンス写真を選ぶ',
+      description:
+        'クロッキーに使う写真を検索して保存してください。ロビーリンクを共有して参加者を招待できます。',
+    },
+    SELECTING: {
+      title: 'リファレンス写真を確認',
+      description:
+        '保存した写真を確認し、選択を完了するとシャッフルされて開始準備が整います。',
+    },
+    READY: {
+      title: '開始準備完了',
+      description:
+        '写真はシャッフルされ、非表示になっています。ラウンド時間を確認してセッションを開始してください。',
+    },
+  },
+  pl: {
+    WAITING: {
+      title: 'Wybierz zdjęcia referencyjne',
+      description:
+        'Wyszukaj i zapisz zdjęcia do tej sesji. Udostępnij link do pokoju, aby zaprosić uczestników.',
+    },
+    SELECTING: {
+      title: 'Sprawdź zdjęcia referencyjne',
+      description:
+        'Przejrzyj zapisane zdjęcia i zatwierdź wybór, aby je wymieszać i przygotować sesję.',
+    },
+    READY: {
+      title: 'Gotowy do rozpoczęcia',
+      description:
+        'Zdjęcia są wymieszane i ukryte. Sprawdź czas rundy i rozpocznij sesję, gdy będziesz gotowy.',
+    },
+  },
+  zh: {
+    WAITING: {
+      title: '选择参考图片',
+      description:
+        '搜索并保存本次速写使用的图片。分享房间链接即可邀请参与者加入。',
+    },
+    SELECTING: {
+      title: '确认参考图片',
+      description: '检查已保存的图片，确认选择后将打乱顺序并准备开始。',
+    },
+    READY: {
+      title: '准备就绪',
+      description: '图片已打乱并隐藏。确认回合时长后即可开始会话。',
+    },
+  },
+}
+
+export function getPhaseMessage(
+  phase: LobbyPhase,
+  isAdmin = false,
+): PhaseMessage {
   const lang = getCurrentLanguage()
+  if (isAdmin) {
+    const adminMessage =
+      LOCALIZED_ADMIN_PHASES[lang]?.[phase] || LOCALIZED_ADMIN_PHASES.en[phase]
+    if (adminMessage) {
+      return adminMessage
+    }
+  }
   return LOCALIZED_PHASES[lang]?.[phase] || LOCALIZED_PHASES.en[phase]
 }
 

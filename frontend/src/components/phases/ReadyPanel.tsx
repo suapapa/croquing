@@ -20,7 +20,9 @@ export function ReadyPanel({ lobbyId, snapshot, isAdmin }: ReadyPanelProps) {
           minutes={snapshot.draw_duration_minutes}
           isAdmin={isAdmin}
         />
-        <p className="ready-panel__hint">{t('ready.hint')}</p>
+        <p className="ready-panel__hint">
+          {t(isAdmin ? 'ready.adminHint' : 'ready.hint')}
+        </p>
       </div>
     </section>
   )
