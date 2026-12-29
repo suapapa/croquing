@@ -11,6 +11,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/suapapa/croquing/internal/db/sqlc"
 )
 
 var (
@@ -41,15 +43,15 @@ type SessionStore interface {
 
 // SQLiteSessionStore stores hashed session tokens in SQLite.
 type SQLiteSessionStore struct {
-	db  *sql.DB
-	now func() time.Time
+	queries *sqlc.Queries
+	now     func() time.Time
 }
 
 // NewSQLiteSessionStore constructs a SQLite-backed SessionStore.
 func NewSQLiteSessionStore(db *sql.DB) *SQLiteSessionStore {
 	return &SQLiteSessionStore{
-		db:  db,
-		now: func() time.Time { return time.Now().UTC() },
+		queries: sqlc.New(db),
+		now:     func() time.Time { return time.Now().UTC() },
 	}
 }
 
@@ -76,11 +78,13 @@ func (s *SQLiteSessionStore) Create(ctx context.Context, userID, idToken string,
 		CreatedAt: now,
 	}
 
-	_, err = s.db.ExecContext(ctx,
-		`INSERT INTO auth_sessions (id, user_id, id_token, expires_at, created_at)
-		 VALUES (?, ?, ?, ?, ?)`,
-		sess.ID, sess.UserID, sess.IDToken, sess.ExpiresAt, sess.CreatedAt,
-	)
+	err = s.queries.CreateAuthSession(ctx, sqlc.CreateAuthSessionParams{
+		ID:        sess.ID,
+		UserID:    sess.UserID,
+		IDToken:   sess.IDToken,
+		ExpiresAt: sess.ExpiresAt,
+		CreatedAt: sess.CreatedAt,
+	})
 	if err != nil {
 		return "", Session{}, fmt.Errorf("insert auth session: %w", err)
 	}
@@ -95,13 +99,7 @@ func (s *SQLiteSessionStore) Get(ctx context.Context, rawToken string) (Session,
 	}
 
 	id := hashToken(rawToken)
-	var sess Session
-	err := s.db.QueryRowContext(ctx,
-		`SELECT id, user_id, id_token, expires_at, created_at
-		 FROM auth_sessions
-		 WHERE id = ?`,
-		id,
-	).Scan(&sess.ID, &sess.UserID, &sess.IDToken, &sess.ExpiresAt, &sess.CreatedAt)
+	row, err := s.queries.GetAuthSession(ctx, id)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return Session{}, ErrSessionNotFound
@@ -109,8 +107,16 @@ func (s *SQLiteSessionStore) Get(ctx context.Context, rawToken string) (Session,
 		return Session{}, fmt.Errorf("query auth session: %w", err)
 	}
 
+	sess := Session{
+		ID:        row.ID,
+		UserID:    row.UserID,
+		IDToken:   row.IDToken,
+		ExpiresAt: row.ExpiresAt,
+		CreatedAt: row.CreatedAt,
+	}
+
 	if !s.now().Before(sess.ExpiresAt) {
-		_, _ = s.db.ExecContext(ctx, `DELETE FROM auth_sessions WHERE id = ?`, id)
+		_ = s.queries.DeleteAuthSession(ctx, id)
 		return Session{}, ErrSessionNotFound
 	}
 
@@ -122,7 +128,7 @@ func (s *SQLiteSessionStore) Delete(ctx context.Context, rawToken string) error 
 	if rawToken == "" {
 		return nil
 	}
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM auth_sessions WHERE id = ?`, hashToken(rawToken)); err != nil {
+	if err := s.queries.DeleteAuthSession(ctx, hashToken(rawToken)); err != nil {
 		return fmt.Errorf("delete auth session: %w", err)
 	}
 	return nil
@@ -130,13 +136,9 @@ func (s *SQLiteSessionStore) Delete(ctx context.Context, rawToken string) error 
 
 // DeleteExpired removes all sessions that expired at or before now.
 func (s *SQLiteSessionStore) DeleteExpired(ctx context.Context, now time.Time) (int64, error) {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM auth_sessions WHERE expires_at <= ?`, now.UTC())
+	n, err := s.queries.DeleteExpiredAuthSessions(ctx, now.UTC())
 	if err != nil {
 		return 0, fmt.Errorf("delete expired auth sessions: %w", err)
-	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return 0, fmt.Errorf("rows affected: %w", err)
 	}
 	return n, nil
 }

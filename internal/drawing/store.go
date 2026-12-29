@@ -5,10 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/suapapa/croquing/internal/archive"
+	"github.com/suapapa/croquing/internal/db/sqlc"
+	"github.com/suapapa/croquing/internal/user"
 )
 
 // UpsertInput holds fields for creating or replacing a user's drawing for a round.
@@ -39,15 +40,17 @@ type Store interface {
 
 // SQLiteStore implements Store backed by SQLite.
 type SQLiteStore struct {
-	db  *sql.DB
-	now func() time.Time
+	db      *sql.DB
+	queries *sqlc.Queries
+	now     func() time.Time
 }
 
 // NewSQLiteStore creates a SQLite-backed drawing Store.
 func NewSQLiteStore(db *sql.DB) *SQLiteStore {
 	return &SQLiteStore{
-		db:  db,
-		now: func() time.Time { return time.Now().UTC() },
+		db:      db,
+		queries: sqlc.New(db),
+		now:     func() time.Time { return time.Now().UTC() },
 	}
 }
 
@@ -65,37 +68,44 @@ func (s *SQLiteStore) Upsert(ctx context.Context, input UpsertInput) (Drawing, s
 	if err != nil {
 		return Drawing{}, "", "", fmt.Errorf("begin drawing upsert tx: %w", err)
 	}
+	defer func() { _ = tx.Rollback() }()
 
-	var oldID, oldFile, oldThumb string
-	err = tx.QueryRowContext(ctx,
-		`SELECT id, file_path, thumb_path
-		 FROM drawings
-		 WHERE lobby_id = ? AND round_number = ? AND user_id = ?`,
-		input.LobbyID, input.RoundNumber, input.UserID,
-	).Scan(&oldID, &oldFile, &oldThumb)
+	q := s.queries.WithTx(tx)
+
+	var oldFile, oldThumb string
+	existing, err := q.GetDrawingByLobbyRoundUser(ctx, sqlc.GetDrawingByLobbyRoundUserParams{
+		LobbyID:     input.LobbyID,
+		RoundNumber: int64(input.RoundNumber),
+		UserID:      input.UserID,
+	})
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		_ = tx.Rollback()
 		return Drawing{}, "", "", fmt.Errorf("lookup existing drawing: %w", err)
 	}
-
-	if oldID != "" {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM drawings WHERE id = ?`, oldID); err != nil {
-			_ = tx.Rollback()
+	if err == nil {
+		oldFile = existing.FilePath
+		oldThumb = existing.ThumbPath
+		if err := q.DeleteDrawing(ctx, existing.ID); err != nil {
 			return Drawing{}, "", "", fmt.Errorf("delete replaced drawing: %w", err)
 		}
 	}
 
 	now := s.now()
-	_, err = tx.ExecContext(ctx,
-		`INSERT INTO drawings (id, lobby_id, round_number, user_id, file_path, thumb_path, mime_type, width, height, size_bytes, caption, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		input.ID, input.LobbyID, input.RoundNumber, input.UserID,
-		input.FilePath, input.ThumbPath, input.MimeType,
-		input.Width, input.Height, input.SizeBytes, caption,
-		now, now,
-	)
+	err = q.InsertDrawing(ctx, sqlc.InsertDrawingParams{
+		ID:          input.ID,
+		LobbyID:     input.LobbyID,
+		RoundNumber: int64(input.RoundNumber),
+		UserID:      input.UserID,
+		FilePath:    input.FilePath,
+		ThumbPath:   input.ThumbPath,
+		MimeType:    input.MimeType,
+		Width:       int64(input.Width),
+		Height:      int64(input.Height),
+		SizeBytes:   input.SizeBytes,
+		Caption:     caption,
+		CreatedAt:   now,
+		UpdatedAt:   now,
+	})
 	if err != nil {
-		_ = tx.Rollback()
 		return Drawing{}, "", "", fmt.Errorf("insert drawing: %w", err)
 	}
 
@@ -112,28 +122,19 @@ func (s *SQLiteStore) Upsert(ctx context.Context, input UpsertInput) (Drawing, s
 
 // GetByID retrieves a single drawing with author info and reactions.
 func (s *SQLiteStore) GetByID(ctx context.Context, id string, viewerUserID string) (Drawing, error) {
-	var d Drawing
-	err := s.db.QueryRowContext(ctx,
-		`SELECT d.id, d.lobby_id, d.round_number, d.user_id, u.nickname, u.avatar_url,
-		        d.file_path, d.thumb_path, d.mime_type, d.width, d.height, d.size_bytes,
-		        d.caption, d.created_at, d.updated_at
-		 FROM drawings d
-		 JOIN users u ON u.id = d.user_id
-		 WHERE d.id = ?`,
-		id,
-	).Scan(
-		&d.ID, &d.LobbyID, &d.RoundNumber, &d.UserID, &d.Author.Nickname, &d.Author.AvatarURL,
-		&d.FilePath, &d.ThumbPath, &d.MimeType, &d.Width, &d.Height, &d.SizeBytes,
-		&d.Caption, &d.CreatedAt, &d.UpdatedAt,
-	)
+	row, err := s.queries.GetDrawingByID(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Drawing{}, ErrNotFound
 	}
 	if err != nil {
 		return Drawing{}, fmt.Errorf("query drawing by id: %w", err)
 	}
-	d.Author.ID = d.UserID
-	populateURLs(&d)
+
+	d := drawingFromFields(
+		row.ID, row.LobbyID, row.RoundNumber, row.UserID, row.Nickname, row.AvatarUrl,
+		row.FilePath, row.ThumbPath, row.MimeType, row.Width, row.Height, row.SizeBytes,
+		row.Caption, row.CreatedAt, row.UpdatedAt,
+	)
 
 	drawings := []Drawing{d}
 	if err := s.hydrateReactions(ctx, drawings, viewerUserID); err != nil {
@@ -144,24 +145,21 @@ func (s *SQLiteStore) GetByID(ctx context.Context, id string, viewerUserID strin
 
 // ListByLobbyRound returns all drawings uploaded for a specific lobby round.
 func (s *SQLiteStore) ListByLobbyRound(ctx context.Context, lobbyID string, roundNumber int, viewerUserID string) ([]Drawing, error) {
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT d.id, d.lobby_id, d.round_number, d.user_id, u.nickname, u.avatar_url,
-		        d.file_path, d.thumb_path, d.mime_type, d.width, d.height, d.size_bytes,
-		        d.caption, d.created_at, d.updated_at
-		 FROM drawings d
-		 JOIN users u ON u.id = d.user_id
-		 WHERE d.lobby_id = ? AND d.round_number = ?
-		 ORDER BY d.created_at ASC, d.id ASC`,
-		lobbyID, roundNumber,
-	)
+	rows, err := s.queries.ListDrawingsByLobbyRound(ctx, sqlc.ListDrawingsByLobbyRoundParams{
+		LobbyID:     lobbyID,
+		RoundNumber: int64(roundNumber),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("list round drawings: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
 
-	list, err := scanDrawings(rows)
-	if err != nil {
-		return nil, err
+	list := make([]Drawing, 0, len(rows))
+	for _, row := range rows {
+		list = append(list, drawingFromFields(
+			row.ID, row.LobbyID, row.RoundNumber, row.UserID, row.Nickname, row.AvatarUrl,
+			row.FilePath, row.ThumbPath, row.MimeType, row.Width, row.Height, row.SizeBytes,
+			row.Caption, row.CreatedAt, row.UpdatedAt,
+		))
 	}
 	if err := s.hydrateReactions(ctx, list, viewerUserID); err != nil {
 		return nil, err
@@ -171,24 +169,18 @@ func (s *SQLiteStore) ListByLobbyRound(ctx context.Context, lobbyID string, roun
 
 // ListByLobby returns all drawings uploaded across all rounds of a lobby.
 func (s *SQLiteStore) ListByLobby(ctx context.Context, lobbyID string, viewerUserID string) ([]Drawing, error) {
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT d.id, d.lobby_id, d.round_number, d.user_id, u.nickname, u.avatar_url,
-		        d.file_path, d.thumb_path, d.mime_type, d.width, d.height, d.size_bytes,
-		        d.caption, d.created_at, d.updated_at
-		 FROM drawings d
-		 JOIN users u ON u.id = d.user_id
-		 WHERE d.lobby_id = ?
-		 ORDER BY d.round_number ASC, d.created_at ASC, d.id ASC`,
-		lobbyID,
-	)
+	rows, err := s.queries.ListDrawingsByLobby(ctx, lobbyID)
 	if err != nil {
 		return nil, fmt.Errorf("list lobby drawings: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
 
-	list, err := scanDrawings(rows)
-	if err != nil {
-		return nil, err
+	list := make([]Drawing, 0, len(rows))
+	for _, row := range rows {
+		list = append(list, drawingFromFields(
+			row.ID, row.LobbyID, row.RoundNumber, row.UserID, row.Nickname, row.AvatarUrl,
+			row.FilePath, row.ThumbPath, row.MimeType, row.Width, row.Height, row.SizeBytes,
+			row.Caption, row.CreatedAt, row.UpdatedAt,
+		))
 	}
 	if err := s.hydrateReactions(ctx, list, viewerUserID); err != nil {
 		return nil, err
@@ -208,73 +200,46 @@ func (s *SQLiteStore) ListByUser(ctx context.Context, userID string, page, perPa
 		perPage = 100
 	}
 
-	var total int
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM drawings WHERE user_id = ?`, userID).Scan(&total); err != nil {
+	total, err := s.queries.CountDrawingsByUser(ctx, userID)
+	if err != nil {
 		return UserDrawingsPage{}, fmt.Errorf("count user drawings: %w", err)
 	}
 
 	offset := (page - 1) * perPage
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT d.id, d.lobby_id, d.round_number, d.user_id, u.nickname, u.avatar_url,
-		        d.file_path, d.thumb_path, d.mime_type, d.width, d.height, d.size_bytes,
-		        d.caption, d.created_at, d.updated_at,
-		        r.pixabay_id, r.preview_url, r.large_image_url, r.page_url, r.width, r.height, r.photographer
-		 FROM drawings d
-		 JOIN users u ON u.id = d.user_id
-		 LEFT JOIN lobby_rounds r ON r.lobby_id = d.lobby_id AND r.round_number = d.round_number
-		 WHERE d.user_id = ?
-		 ORDER BY d.created_at DESC, d.id DESC
-		 LIMIT ? OFFSET ?`,
-		userID, perPage, offset,
-	)
+	rows, err := s.queries.ListDrawingsByUser(ctx, sqlc.ListDrawingsByUserParams{
+		UserID: userID,
+		Limit:  int64(perPage),
+		Offset: int64(offset),
+	})
 	if err != nil {
 		return UserDrawingsPage{}, fmt.Errorf("list user drawings: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
 
-	items := make([]UserDrawingItem, 0)
-	rawDrawings := make([]Drawing, 0)
-	for rows.Next() {
-		var (
-			d          Drawing
-			pixabayID  sql.NullInt64
-			previewURL sql.NullString
-			largeURL   sql.NullString
-			pageURL    sql.NullString
-			refW       sql.NullInt64
-			refH       sql.NullInt64
-			photog     sql.NullString
+	items := make([]UserDrawingItem, 0, len(rows))
+	rawDrawings := make([]Drawing, 0, len(rows))
+	for _, row := range rows {
+		d := drawingFromFields(
+			row.ID, row.LobbyID, row.RoundNumber, row.UserID, row.Nickname, row.AvatarUrl,
+			row.FilePath, row.ThumbPath, row.MimeType, row.Width, row.Height, row.SizeBytes,
+			row.Caption, row.CreatedAt, row.UpdatedAt,
 		)
-		if err := rows.Scan(
-			&d.ID, &d.LobbyID, &d.RoundNumber, &d.UserID, &d.Author.Nickname, &d.Author.AvatarURL,
-			&d.FilePath, &d.ThumbPath, &d.MimeType, &d.Width, &d.Height, &d.SizeBytes,
-			&d.Caption, &d.CreatedAt, &d.UpdatedAt,
-			&pixabayID, &previewURL, &largeURL, &pageURL, &refW, &refH, &photog,
-		); err != nil {
-			return UserDrawingsPage{}, fmt.Errorf("scan user drawing: %w", err)
-		}
-		d.Author.ID = d.UserID
-		populateURLs(&d)
 		rawDrawings = append(rawDrawings, d)
 
 		item := UserDrawingItem{Drawing: d}
-		if pixabayID.Valid {
+		if row.PixabayID.Valid {
 			item.Reference = &archive.RoundReference{
 				LobbyID:       d.LobbyID,
 				RoundNumber:   d.RoundNumber,
-				PixabayID:     int(pixabayID.Int64),
-				PreviewURL:    previewURL.String,
-				LargeImageURL: largeURL.String,
-				PageURL:       pageURL.String,
-				Width:         int(refW.Int64),
-				Height:        int(refH.Int64),
-				Photographer:  photog.String,
+				PixabayID:     int(row.PixabayID.Int64),
+				PreviewURL:    row.PreviewUrl.String,
+				LargeImageURL: row.LargeImageUrl.String,
+				PageURL:       row.PageUrl.String,
+				Width:         int(row.RefWidth.Int64),
+				Height:        int(row.RefHeight.Int64),
+				Photographer:  row.Photographer.String,
 			}
 		}
 		items = append(items, item)
-	}
-	if err := rows.Err(); err != nil {
-		return UserDrawingsPage{}, fmt.Errorf("iterate user drawings: %w", err)
 	}
 
 	if err := s.hydrateReactions(ctx, rawDrawings, userID); err != nil {
@@ -286,7 +251,7 @@ func (s *SQLiteStore) ListByUser(ctx context.Context, userID string, page, perPa
 
 	return UserDrawingsPage{
 		Drawings: items,
-		Total:    total,
+		Total:    int(total),
 		Page:     page,
 		PerPage:  perPage,
 	}, nil
@@ -298,31 +263,43 @@ func (s *SQLiteStore) Delete(ctx context.Context, id string) (Drawing, error) {
 	if err != nil {
 		return Drawing{}, err
 	}
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM drawings WHERE id = ?`, id); err != nil {
+	if err := s.queries.DeleteDrawing(ctx, id); err != nil {
 		return Drawing{}, fmt.Errorf("delete drawing: %w", err)
 	}
 	return d, nil
 }
 
-func scanDrawings(rows *sql.Rows) ([]Drawing, error) {
-	list := make([]Drawing, 0)
-	for rows.Next() {
-		var d Drawing
-		if err := rows.Scan(
-			&d.ID, &d.LobbyID, &d.RoundNumber, &d.UserID, &d.Author.Nickname, &d.Author.AvatarURL,
-			&d.FilePath, &d.ThumbPath, &d.MimeType, &d.Width, &d.Height, &d.SizeBytes,
-			&d.Caption, &d.CreatedAt, &d.UpdatedAt,
-		); err != nil {
-			return nil, fmt.Errorf("scan drawing: %w", err)
-		}
-		d.Author.ID = d.UserID
-		populateURLs(&d)
-		list = append(list, d)
+func drawingFromFields(
+	id, lobbyID string,
+	roundNumber int64,
+	userID, nickname, avatarURL string,
+	filePath, thumbPath, mimeType string,
+	width, height, sizeBytes int64,
+	caption string,
+	createdAt, updatedAt time.Time,
+) Drawing {
+	d := Drawing{
+		ID:          id,
+		LobbyID:     lobbyID,
+		RoundNumber: int(roundNumber),
+		UserID:      userID,
+		Author: user.PublicProfile{
+			ID:        userID,
+			Nickname:  nickname,
+			AvatarURL: avatarURL,
+		},
+		FilePath:  filePath,
+		ThumbPath: thumbPath,
+		MimeType:  mimeType,
+		Width:     int(width),
+		Height:    int(height),
+		SizeBytes: sizeBytes,
+		Caption:   caption,
+		CreatedAt: createdAt,
+		UpdatedAt: updatedAt,
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate drawings: %w", err)
-	}
-	return list, nil
+	populateURLs(&d)
+	return d
 }
 
 func (s *SQLiteStore) hydrateReactions(ctx context.Context, drawings []Drawing, viewerUserID string) error {
@@ -331,66 +308,37 @@ func (s *SQLiteStore) hydrateReactions(ctx context.Context, drawings []Drawing, 
 	}
 
 	indexByID := make(map[string]int, len(drawings))
-	placeholders := make([]string, len(drawings))
-	args := make([]any, len(drawings))
+	drawingIDs := make([]string, len(drawings))
 	for i, d := range drawings {
 		indexByID[d.ID] = i
-		placeholders[i] = "?"
-		args[i] = d.ID
+		drawingIDs[i] = d.ID
 	}
 
-	inClause := strings.Join(placeholders, ",")
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT drawing_id, emoji, COUNT(1)
-		 FROM drawing_reactions
-		 WHERE drawing_id IN (`+inClause+`)
-		 GROUP BY drawing_id, emoji`,
-		args...,
-	)
+	countRows, err := s.queries.ListReactionCountsByDrawingIDs(ctx, drawingIDs)
 	if err != nil {
 		return fmt.Errorf("query reaction counts: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
-		var drawingID, emoji string
-		var count int
-		if err := rows.Scan(&drawingID, &emoji, &count); err != nil {
-			return fmt.Errorf("scan reaction count: %w", err)
+	for _, row := range countRows {
+		if idx, ok := indexByID[row.DrawingID]; ok {
+			drawings[idx].Reactions[row.Emoji] = int(row.ReactionCount)
 		}
-		if idx, ok := indexByID[drawingID]; ok {
-			drawings[idx].Reactions[emoji] = count
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterate reaction counts: %w", err)
 	}
 
 	if viewerUserID == "" {
 		return nil
 	}
 
-	myArgs := append(append([]any{}, args...), viewerUserID)
-	myRows, err := s.db.QueryContext(ctx,
-		`SELECT drawing_id, emoji
-		 FROM drawing_reactions
-		 WHERE drawing_id IN (`+inClause+`) AND user_id = ?
-		 ORDER BY emoji ASC`,
-		myArgs...,
-	)
+	myRows, err := s.queries.ListUserReactionsByDrawingIDs(ctx, sqlc.ListUserReactionsByDrawingIDsParams{
+		DrawingIds: drawingIDs,
+		UserID:     viewerUserID,
+	})
 	if err != nil {
 		return fmt.Errorf("query viewer reactions: %w", err)
 	}
-	defer func() { _ = myRows.Close() }()
-
-	for myRows.Next() {
-		var drawingID, emoji string
-		if err := myRows.Scan(&drawingID, &emoji); err != nil {
-			return fmt.Errorf("scan viewer reaction: %w", err)
-		}
-		if idx, ok := indexByID[drawingID]; ok {
-			drawings[idx].MyReactions = append(drawings[idx].MyReactions, emoji)
+	for _, row := range myRows {
+		if idx, ok := indexByID[row.DrawingID]; ok {
+			drawings[idx].MyReactions = append(drawings[idx].MyReactions, row.Emoji)
 		}
 	}
-	return myRows.Err()
+	return nil
 }

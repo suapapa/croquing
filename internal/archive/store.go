@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/suapapa/croquing/internal/db/sqlc"
 	"github.com/suapapa/croquing/internal/lobby"
 )
 
@@ -49,15 +50,17 @@ type Store interface {
 
 // SQLiteStore implements Store backed by SQLite.
 type SQLiteStore struct {
-	db  *sql.DB
-	now func() time.Time
+	db      *sql.DB
+	queries *sqlc.Queries
+	now     func() time.Time
 }
 
 // NewSQLiteStore creates a SQLite-backed archive Store.
 func NewSQLiteStore(db *sql.DB) *SQLiteStore {
 	return &SQLiteStore{
-		db:  db,
-		now: func() time.Time { return time.Now().UTC() },
+		db:      db,
+		queries: sqlc.New(db),
+		now:     func() time.Time { return time.Now().UTC() },
 	}
 }
 
@@ -71,6 +74,9 @@ func (s *SQLiteStore) UpsertLobby(ctx context.Context, lob *lobby.Lobby) error {
 	if err != nil {
 		return fmt.Errorf("begin archive tx: %w", err)
 	}
+	defer func() { _ = tx.Rollback() }()
+
+	q := s.queries.WithTx(tx)
 
 	now := s.now()
 	createdAt := lob.CreatedAt.UTC()
@@ -78,59 +84,53 @@ func (s *SQLiteStore) UpsertLobby(ctx context.Context, lob *lobby.Lobby) error {
 		createdAt = now
 	}
 
-	var hostUserID any
+	var hostUserID sql.NullString
 	if lob.HostUserID != "" {
-		hostUserID = lob.HostUserID
+		hostUserID = sql.NullString{String: lob.HostUserID, Valid: true}
 	}
 
-	var startedAt any
+	var startedAt sql.NullTime
 	if lob.Phase == lobby.PhaseDrawing || lob.Phase == lobby.PhaseBetweenRounds || lob.Phase == lobby.PhaseFinished {
-		startedAt = now
+		startedAt = sql.NullTime{Time: now, Valid: true}
 	}
-	var finishedAt any
+	var finishedAt sql.NullTime
 	if lob.Phase == lobby.PhaseFinished {
-		finishedAt = now
+		finishedAt = sql.NullTime{Time: now, Valid: true}
 	}
 
-	_, err = tx.ExecContext(ctx,
-		`INSERT INTO lobby_archives (lobby_id, host_user_id, total_rounds, draw_duration_minutes, phase, started_at, finished_at, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-		 ON CONFLICT(lobby_id) DO UPDATE SET
-		   host_user_id = COALESCE(excluded.host_user_id, lobby_archives.host_user_id),
-		   total_rounds = excluded.total_rounds,
-		   draw_duration_minutes = excluded.draw_duration_minutes,
-		   phase = excluded.phase,
-		   started_at = COALESCE(lobby_archives.started_at, excluded.started_at),
-		   finished_at = COALESCE(lobby_archives.finished_at, excluded.finished_at)`,
-		lob.ID,
-		hostUserID,
-		len(lob.PhotoOrder),
-		lobby.DrawDurationToMinutes(lob.DrawDuration),
-		string(lob.Phase),
-		startedAt,
-		finishedAt,
-		createdAt,
-	)
+	err = q.UpsertLobbyArchive(ctx, sqlc.UpsertLobbyArchiveParams{
+		LobbyID:             lob.ID,
+		HostUserID:          hostUserID,
+		TotalRounds:         int64(len(lob.PhotoOrder)),
+		DrawDurationMinutes: int64(lobby.DrawDurationToMinutes(lob.DrawDuration)),
+		Phase:               string(lob.Phase),
+		StartedAt:           startedAt,
+		FinishedAt:          finishedAt,
+		CreatedAt:           createdAt,
+	})
 	if err != nil {
-		_ = tx.Rollback()
 		return fmt.Errorf("upsert lobby_archives: %w", err)
 	}
 
 	if len(lob.PhotoOrder) > 0 {
 		ordered, err := lob.OrderedPhotos()
 		if err == nil {
-			if _, err := tx.ExecContext(ctx, `DELETE FROM lobby_rounds WHERE lobby_id = ?`, lob.ID); err != nil {
-				_ = tx.Rollback()
+			if err := q.DeleteLobbyRounds(ctx, lob.ID); err != nil {
 				return fmt.Errorf("clear lobby_rounds: %w", err)
 			}
 			for i, photo := range ordered {
-				_, err := tx.ExecContext(ctx,
-					`INSERT INTO lobby_rounds (lobby_id, round_number, pixabay_id, preview_url, large_image_url, page_url, width, height, photographer)
-					 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-					lob.ID, i+1, photo.PixabayID, photo.PreviewURL, photo.LargeImageURL, photo.PageURL, photo.Width, photo.Height, photo.User,
-				)
+				err := q.InsertLobbyRound(ctx, sqlc.InsertLobbyRoundParams{
+					LobbyID:       lob.ID,
+					RoundNumber:   int64(i + 1),
+					PixabayID:     int64(photo.PixabayID),
+					PreviewUrl:    photo.PreviewURL,
+					LargeImageUrl: photo.LargeImageURL,
+					PageUrl:       photo.PageURL,
+					Width:         int64(photo.Width),
+					Height:        int64(photo.Height),
+					Photographer:  photo.User,
+				})
 				if err != nil {
-					_ = tx.Rollback()
 					return fmt.Errorf("insert lobby_round %d: %w", i+1, err)
 				}
 			}
@@ -145,20 +145,7 @@ func (s *SQLiteStore) UpsertLobby(ctx context.Context, lob *lobby.Lobby) error {
 
 // GetLobby retrieves persistent session archive metadata by lobby ID.
 func (s *SQLiteStore) GetLobby(ctx context.Context, lobbyID string) (LobbyArchive, error) {
-	var (
-		a          LobbyArchive
-		hostUserID sql.NullString
-		phase      string
-		startedAt  sql.NullTime
-		finishedAt sql.NullTime
-	)
-
-	err := s.db.QueryRowContext(ctx,
-		`SELECT lobby_id, host_user_id, total_rounds, draw_duration_minutes, phase, started_at, finished_at, created_at
-		 FROM lobby_archives
-		 WHERE lobby_id = ?`,
-		lobbyID,
-	).Scan(&a.LobbyID, &hostUserID, &a.TotalRounds, &a.DrawDurationMinutes, &phase, &startedAt, &finishedAt, &a.CreatedAt)
+	row, err := s.queries.GetLobbyArchive(ctx, lobbyID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return LobbyArchive{}, ErrNotFound
 	}
@@ -166,16 +153,22 @@ func (s *SQLiteStore) GetLobby(ctx context.Context, lobbyID string) (LobbyArchiv
 		return LobbyArchive{}, fmt.Errorf("query lobby_archive: %w", err)
 	}
 
-	if hostUserID.Valid {
-		a.HostUserID = hostUserID.String
+	a := LobbyArchive{
+		LobbyID:             row.LobbyID,
+		TotalRounds:         int(row.TotalRounds),
+		DrawDurationMinutes: int(row.DrawDurationMinutes),
+		Phase:               lobby.LobbyPhase(row.Phase),
+		CreatedAt:           row.CreatedAt,
 	}
-	a.Phase = lobby.LobbyPhase(phase)
-	if startedAt.Valid {
-		t := startedAt.Time
+	if row.HostUserID.Valid {
+		a.HostUserID = row.HostUserID.String
+	}
+	if row.StartedAt.Valid {
+		t := row.StartedAt.Time
 		a.StartedAt = &t
 	}
-	if finishedAt.Valid {
-		t := finishedAt.Time
+	if row.FinishedAt.Valid {
+		t := row.FinishedAt.Time
 		a.FinishedAt = &t
 	}
 	return a, nil
@@ -183,66 +176,43 @@ func (s *SQLiteStore) GetLobby(ctx context.Context, lobbyID string) (LobbyArchiv
 
 // ListRounds returns all archived reference photos for a lobby ordered by round_number ascending.
 func (s *SQLiteStore) ListRounds(ctx context.Context, lobbyID string) ([]RoundReference, error) {
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT lobby_id, round_number, pixabay_id, preview_url, large_image_url, page_url, width, height, photographer
-		 FROM lobby_rounds
-		 WHERE lobby_id = ?
-		 ORDER BY round_number ASC`,
-		lobbyID,
-	)
+	rows, err := s.queries.ListLobbyRounds(ctx, lobbyID)
 	if err != nil {
 		return nil, fmt.Errorf("list lobby_rounds: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
 
-	rounds := make([]RoundReference, 0)
-	for rows.Next() {
-		var r RoundReference
-		if err := rows.Scan(
-			&r.LobbyID,
-			&r.RoundNumber,
-			&r.PixabayID,
-			&r.PreviewURL,
-			&r.LargeImageURL,
-			&r.PageURL,
-			&r.Width,
-			&r.Height,
-			&r.Photographer,
-		); err != nil {
-			return nil, fmt.Errorf("scan lobby_round: %w", err)
-		}
-		rounds = append(rounds, r)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate lobby_rounds: %w", err)
+	rounds := make([]RoundReference, 0, len(rows))
+	for _, row := range rows {
+		rounds = append(rounds, roundFromRow(row))
 	}
 	return rounds, nil
 }
 
 // GetRound retrieves a single 1-based round reference photo for a lobby.
 func (s *SQLiteStore) GetRound(ctx context.Context, lobbyID string, roundNumber int) (RoundReference, error) {
-	var r RoundReference
-	err := s.db.QueryRowContext(ctx,
-		`SELECT lobby_id, round_number, pixabay_id, preview_url, large_image_url, page_url, width, height, photographer
-		 FROM lobby_rounds
-		 WHERE lobby_id = ? AND round_number = ?`,
-		lobbyID, roundNumber,
-	).Scan(
-		&r.LobbyID,
-		&r.RoundNumber,
-		&r.PixabayID,
-		&r.PreviewURL,
-		&r.LargeImageURL,
-		&r.PageURL,
-		&r.Width,
-		&r.Height,
-		&r.Photographer,
-	)
+	row, err := s.queries.GetLobbyRound(ctx, sqlc.GetLobbyRoundParams{
+		LobbyID:     lobbyID,
+		RoundNumber: int64(roundNumber),
+	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return RoundReference{}, ErrNotFound
 	}
 	if err != nil {
 		return RoundReference{}, fmt.Errorf("query lobby_round: %w", err)
 	}
-	return r, nil
+	return roundFromRow(row), nil
+}
+
+func roundFromRow(row sqlc.LobbyRound) RoundReference {
+	return RoundReference{
+		LobbyID:       row.LobbyID,
+		RoundNumber:   int(row.RoundNumber),
+		PixabayID:     int(row.PixabayID),
+		PreviewURL:    row.PreviewUrl,
+		LargeImageURL: row.LargeImageUrl,
+		PageURL:       row.PageUrl,
+		Width:         int(row.Width),
+		Height:        int(row.Height),
+		Photographer:  row.Photographer,
+	}
 }

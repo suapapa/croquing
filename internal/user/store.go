@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/suapapa/croquing/internal/db/sqlc"
 )
 
 // OIDCUpsertInput holds identity claims passed when a user signs in.
@@ -60,15 +62,15 @@ type Store interface {
 
 // SQLiteStore implements Store using SQLite.
 type SQLiteStore struct {
-	db  *sql.DB
-	now func() time.Time
+	queries *sqlc.Queries
+	now     func() time.Time
 }
 
 // NewSQLiteStore creates a SQLite-backed user Store.
 func NewSQLiteStore(db *sql.DB) *SQLiteStore {
 	return &SQLiteStore{
-		db:  db,
-		now: func() time.Time { return time.Now().UTC() },
+		queries: sqlc.New(db),
+		now:     func() time.Time { return time.Now().UTC() },
 	}
 }
 
@@ -81,25 +83,7 @@ func (s *SQLiteStore) UpsertFromOIDC(ctx context.Context, input OIDCUpsertInput)
 	}
 
 	now := s.now()
-	var existing User
-	err := s.db.QueryRowContext(ctx,
-		`SELECT id, keycloak_sub, email, nickname, avatar_url, role, status, created_at, updated_at, last_login_at
-		 FROM users
-		 WHERE keycloak_sub = ?`,
-		sub,
-	).Scan(
-		&existing.ID,
-		&existing.KeycloakSub,
-		&existing.Email,
-		&existing.Nickname,
-		&existing.AvatarURL,
-		&existing.Role,
-		&existing.Status,
-		&existing.CreatedAt,
-		&existing.UpdatedAt,
-		&existing.LastLoginAt,
-	)
-
+	row, err := s.queries.GetUserByKeycloakSub(ctx, sub)
 	if errors.Is(err, sql.ErrNoRows) {
 		nick := strings.TrimSpace(input.Nickname)
 		if nick == "" {
@@ -123,11 +107,18 @@ func (s *SQLiteStore) UpsertFromOIDC(ctx context.Context, input OIDCUpsertInput)
 			LastLoginAt: now,
 		}
 
-		_, err := s.db.ExecContext(ctx,
-			`INSERT INTO users (id, keycloak_sub, email, nickname, avatar_url, role, status, created_at, updated_at, last_login_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			u.ID, u.KeycloakSub, u.Email, u.Nickname, u.AvatarURL, u.Role, u.Status, u.CreatedAt, u.UpdatedAt, u.LastLoginAt,
-		)
+		err := s.queries.CreateUser(ctx, sqlc.CreateUserParams{
+			ID:          u.ID,
+			KeycloakSub: u.KeycloakSub,
+			Email:       u.Email,
+			Nickname:    u.Nickname,
+			AvatarUrl:   u.AvatarURL,
+			Role:        string(u.Role),
+			Status:      string(u.Status),
+			CreatedAt:   u.CreatedAt,
+			UpdatedAt:   u.UpdatedAt,
+			LastLoginAt: u.LastLoginAt,
+		})
 		if err != nil {
 			return User{}, fmt.Errorf("insert user: %w", err)
 		}
@@ -137,6 +128,7 @@ func (s *SQLiteStore) UpsertFromOIDC(ctx context.Context, input OIDCUpsertInput)
 		return User{}, fmt.Errorf("query user by sub: %w", err)
 	}
 
+	existing := userFromRow(row)
 	if email := strings.TrimSpace(input.Email); email != "" {
 		existing.Email = email
 	}
@@ -152,12 +144,15 @@ func (s *SQLiteStore) UpsertFromOIDC(ctx context.Context, input OIDCUpsertInput)
 	existing.LastLoginAt = now
 	existing.UpdatedAt = now
 
-	_, err = s.db.ExecContext(ctx,
-		`UPDATE users
-		 SET email = ?, nickname = ?, avatar_url = ?, role = ?, updated_at = ?, last_login_at = ?
-		 WHERE id = ?`,
-		existing.Email, existing.Nickname, existing.AvatarURL, existing.Role, existing.UpdatedAt, existing.LastLoginAt, existing.ID,
-	)
+	err = s.queries.UpdateUserOnLogin(ctx, sqlc.UpdateUserOnLoginParams{
+		Email:       existing.Email,
+		Nickname:    existing.Nickname,
+		AvatarUrl:   existing.AvatarURL,
+		Role:        string(existing.Role),
+		UpdatedAt:   existing.UpdatedAt,
+		LastLoginAt: existing.LastLoginAt,
+		ID:          existing.ID,
+	})
 	if err != nil {
 		return User{}, fmt.Errorf("update user on login: %w", err)
 	}
@@ -167,31 +162,14 @@ func (s *SQLiteStore) UpsertFromOIDC(ctx context.Context, input OIDCUpsertInput)
 
 // GetByID fetches a member by internal UUID.
 func (s *SQLiteStore) GetByID(ctx context.Context, id string) (User, error) {
-	var u User
-	err := s.db.QueryRowContext(ctx,
-		`SELECT id, keycloak_sub, email, nickname, avatar_url, role, status, created_at, updated_at, last_login_at
-		 FROM users
-		 WHERE id = ?`,
-		id,
-	).Scan(
-		&u.ID,
-		&u.KeycloakSub,
-		&u.Email,
-		&u.Nickname,
-		&u.AvatarURL,
-		&u.Role,
-		&u.Status,
-		&u.CreatedAt,
-		&u.UpdatedAt,
-		&u.LastLoginAt,
-	)
+	row, err := s.queries.GetUserByID(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
 	if err != nil {
 		return User{}, fmt.Errorf("query user by id: %w", err)
 	}
-	return u, nil
+	return userFromRow(row), nil
 }
 
 // UpdateProfile updates a member's own nickname and/or avatar URL.
@@ -217,10 +195,12 @@ func (s *SQLiteStore) UpdateProfile(ctx context.Context, userID string, input Pr
 	}
 
 	u.UpdatedAt = s.now()
-	_, err = s.db.ExecContext(ctx,
-		`UPDATE users SET nickname = ?, avatar_url = ?, updated_at = ? WHERE id = ?`,
-		u.Nickname, u.AvatarURL, u.UpdatedAt, u.ID,
-	)
+	err = s.queries.UpdateUserProfile(ctx, sqlc.UpdateUserProfileParams{
+		Nickname:  u.Nickname,
+		AvatarUrl: u.AvatarURL,
+		UpdatedAt: u.UpdatedAt,
+		ID:        u.ID,
+	})
 	if err != nil {
 		return User{}, fmt.Errorf("update user profile: %w", err)
 	}
@@ -242,79 +222,43 @@ func (s *SQLiteStore) List(ctx context.Context, filter ListFilter) (ListResult, 
 		perPage = 100
 	}
 
-	where := make([]string, 0, 3)
-	args := make([]any, 0, 5)
-
-	if q := strings.TrimSpace(filter.Query); q != "" {
-		like := "%" + strings.ToLower(q) + "%"
-		where = append(where, `(LOWER(nickname) LIKE ? OR LOWER(email) LIKE ?)`)
-		args = append(args, like, like)
+	if filter.Role != "" && !IsValidRole(filter.Role) {
+		return ListResult{}, ErrInvalidInput
 	}
-	if filter.Role != "" {
-		if !IsValidRole(filter.Role) {
-			return ListResult{}, ErrInvalidInput
-		}
-		where = append(where, `role = ?`)
-		args = append(args, filter.Role)
-	}
-	if filter.Status != "" {
-		if !IsValidStatus(filter.Status) {
-			return ListResult{}, ErrInvalidInput
-		}
-		where = append(where, `status = ?`)
-		args = append(args, filter.Status)
+	if filter.Status != "" && !IsValidStatus(filter.Status) {
+		return ListResult{}, ErrInvalidInput
 	}
 
-	whereClause := ""
-	if len(where) > 0 {
-		whereClause = " WHERE " + strings.Join(where, " AND ")
-	}
-
-	var total int
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM users`+whereClause, args...).Scan(&total); err != nil {
+	query := strings.TrimSpace(filter.Query)
+	total, err := s.queries.CountUsers(ctx, sqlc.CountUsersParams{
+		Query:  query,
+		Role:   string(filter.Role),
+		Status: string(filter.Status),
+	})
+	if err != nil {
 		return ListResult{}, fmt.Errorf("count users: %w", err)
 	}
 
 	offset := (page - 1) * perPage
-	queryArgs := append(append([]any{}, args...), perPage, offset)
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, keycloak_sub, email, nickname, avatar_url, role, status, created_at, updated_at, last_login_at
-		 FROM users`+whereClause+`
-		 ORDER BY created_at DESC, id DESC
-		 LIMIT ? OFFSET ?`,
-		queryArgs...,
-	)
+	rows, err := s.queries.ListUsers(ctx, sqlc.ListUsersParams{
+		Query:      query,
+		Role:       string(filter.Role),
+		Status:     string(filter.Status),
+		PageLimit:  int64(perPage),
+		PageOffset: int64(offset),
+	})
 	if err != nil {
 		return ListResult{}, fmt.Errorf("list users: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
 
-	users := make([]User, 0)
-	for rows.Next() {
-		var u User
-		if err := rows.Scan(
-			&u.ID,
-			&u.KeycloakSub,
-			&u.Email,
-			&u.Nickname,
-			&u.AvatarURL,
-			&u.Role,
-			&u.Status,
-			&u.CreatedAt,
-			&u.UpdatedAt,
-			&u.LastLoginAt,
-		); err != nil {
-			return ListResult{}, fmt.Errorf("scan user: %w", err)
-		}
-		users = append(users, u)
-	}
-	if err := rows.Err(); err != nil {
-		return ListResult{}, fmt.Errorf("iterate users: %w", err)
+	users := make([]User, 0, len(rows))
+	for _, row := range rows {
+		users = append(users, userFromRow(row))
 	}
 
 	return ListResult{
 		Users:   users,
-		Total:   total,
+		Total:   int(total),
 		Page:    page,
 		PerPage: perPage,
 	}, nil
@@ -341,13 +285,30 @@ func (s *SQLiteStore) UpdateRoleStatus(ctx context.Context, userID string, input
 	}
 
 	u.UpdatedAt = s.now()
-	_, err = s.db.ExecContext(ctx,
-		`UPDATE users SET role = ?, status = ?, updated_at = ? WHERE id = ?`,
-		u.Role, u.Status, u.UpdatedAt, u.ID,
-	)
+	err = s.queries.UpdateUserRoleStatus(ctx, sqlc.UpdateUserRoleStatusParams{
+		Role:      string(u.Role),
+		Status:    string(u.Status),
+		UpdatedAt: u.UpdatedAt,
+		ID:        u.ID,
+	})
 	if err != nil {
 		return User{}, fmt.Errorf("update user role/status: %w", err)
 	}
 
 	return u, nil
+}
+
+func userFromRow(row sqlc.User) User {
+	return User{
+		ID:          row.ID,
+		KeycloakSub: row.KeycloakSub,
+		Email:       row.Email,
+		Nickname:    row.Nickname,
+		AvatarURL:   row.AvatarUrl,
+		Role:        Role(row.Role),
+		Status:      Status(row.Status),
+		CreatedAt:   row.CreatedAt,
+		UpdatedAt:   row.UpdatedAt,
+		LastLoginAt: row.LastLoginAt,
+	}
 }

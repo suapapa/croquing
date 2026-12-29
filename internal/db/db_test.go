@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"testing"
 	"time"
@@ -41,7 +42,7 @@ func TestOpenAndMigrate(t *testing.T) {
 			}
 
 			expectedTables := []string{
-				"schema_migrations",
+				"goose_db_version",
 				"users",
 				"auth_sessions",
 				"lobby_archives",
@@ -61,6 +62,104 @@ func TestOpenAndMigrate(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestMigrateDownAndUp(t *testing.T) {
+	ctx := context.Background()
+	sqlDB, err := Open(ctx, ":memory:")
+	if err != nil {
+		t.Fatalf("Open error = %v", err)
+	}
+	defer func() { _ = sqlDB.Close() }()
+
+	provider, err := NewMigrationProvider(sqlDB)
+	if err != nil {
+		t.Fatalf("NewMigrationProvider error = %v", err)
+	}
+
+	if _, err := provider.DownTo(ctx, 0); err != nil {
+		t.Fatalf("DownTo(0) error = %v", err)
+	}
+
+	droppedTables := []string{
+		"users",
+		"auth_sessions",
+		"lobby_archives",
+		"lobby_rounds",
+		"drawings",
+		"drawing_reactions",
+	}
+	for _, tbl := range droppedTables {
+		var name string
+		err := sqlDB.QueryRowContext(
+			ctx,
+			`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`,
+			tbl,
+		).Scan(&name)
+		if err != sql.ErrNoRows {
+			t.Errorf("expected table %q to be dropped, got err=%v", tbl, err)
+		}
+	}
+
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatalf("re-apply Up error = %v", err)
+	}
+
+	ver, err := provider.GetDBVersion(ctx)
+	if err != nil {
+		t.Fatalf("GetDBVersion error = %v", err)
+	}
+	if ver != 1 {
+		t.Fatalf("expected db version 1, got %d", ver)
+	}
+}
+
+func TestMigratePreservesExistingLegacyTables(t *testing.T) {
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "legacy.db")
+
+	rawDB, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatalf("open raw sqlite: %v", err)
+	}
+	now := time.Now().UTC()
+	if _, err := rawDB.ExecContext(ctx, `
+CREATE TABLE users (
+    id            TEXT PRIMARY KEY,
+    keycloak_sub  TEXT NOT NULL UNIQUE,
+    email         TEXT NOT NULL DEFAULT '',
+    nickname      TEXT NOT NULL,
+    avatar_url    TEXT NOT NULL DEFAULT '',
+    role          TEXT NOT NULL DEFAULT 'member',
+    status        TEXT NOT NULL DEFAULT 'active',
+    created_at    DATETIME NOT NULL,
+    updated_at    DATETIME NOT NULL,
+    last_login_at DATETIME NOT NULL
+);`); err != nil {
+		t.Fatalf("create legacy users table: %v", err)
+	}
+	if _, err := rawDB.ExecContext(ctx,
+		`INSERT INTO users (id, keycloak_sub, email, nickname, role, status, created_at, updated_at, last_login_at)
+		 VALUES ('u-legacy', 'sub-legacy', 'legacy@example.com', 'Legacy', 'member', 'active', ?, ?, ?)`,
+		now, now, now,
+	); err != nil {
+		t.Fatalf("insert legacy user: %v", err)
+	}
+	_ = rawDB.Close()
+
+	sqlDB, err := Open(ctx, dbPath)
+	if err != nil {
+		t.Fatalf("Open legacy db: %v", err)
+	}
+	defer func() { _ = sqlDB.Close() }()
+
+	var nick string
+	if err := sqlDB.QueryRowContext(ctx, `SELECT nickname FROM users WHERE id = 'u-legacy'`).Scan(&nick); err != nil {
+		t.Fatalf("query legacy user after goose migration: %v", err)
+	}
+	if nick != "Legacy" {
+		t.Fatalf("expected nickname Legacy, got %q", nick)
 	}
 }
 

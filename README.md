@@ -87,7 +87,9 @@ location /     { try_files $uri $uri/ /index.html; root /path/to/croquing/fronte
 ## Development commands
 
 ```sh
-make progress    # regenerate docs/progress/PROGRESS.md
+make progress        # regenerate docs/progress/PROGRESS.md
+make sqlc            # regenerate internal/db/sqlc from SQL queries & goose migrations
+make migrate-status  # inspect goose migration status (DB_PATH=./data/croquing.db)
 go test -race ./...
 cd frontend && npm run lint && npm run build
 ```
